@@ -6,7 +6,7 @@ import { AzureSettings } from "./AzureSettings";
 
 const ENGINES = Object.keys(ENGINE_LABEL) as Voice["engine"][];
 
-/** Primera voz de un tipo: la que se elige al cambiar de tipo. */
+/** Primera voz de una fuente: la que se elige al cambiar de fuente. */
 const firstVoiceOf = (engine: Voice["engine"]): VoiceId => VOICES.find((v) => v.engine === engine)!.id;
 
 // Ancho fijo: si no, cada <select> mide lo que su opción más larga y empuja
@@ -92,15 +92,15 @@ export function PlayerBar({ player, progress }: Props) {
 
         <div className="flex w-full flex-wrap items-center gap-x-5 gap-y-2">
           {/*
-            Dos desplegables en cascada: primero el TIPO de voz y luego la voz.
-            Con uno solo, las 18 de Azure ocupaban toda la lista. El tipo no
+            Dos desplegables en cascada: primero la FUENTE de la voz y luego la voz.
+            Con uno solo, las 18 de Azure ocupaban toda la lista. La fuente no
             se guarda en ningún estado: se deduce de la voz elegida.
           */}
           <label className="flex min-w-0 items-center gap-2 text-sm">
-            <span className="text-stone-400">Tipo</span>
+            <span className="text-stone-400">Fuente</span>
             <select
               value={voice.engine}
-              // Al cambiar de tipo se elige su primera voz. El valor llega como
+              // Al cambiar de fuente se elige su primera voz. El valor llega como
               // string: lo estrechamos, seguro porque las opciones salen de ENGINES.
               onChange={(e) => setVoiceId(firstVoiceOf(e.target.value as Voice["engine"]))}
               className={SELECT_CLASS}

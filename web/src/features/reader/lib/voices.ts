@@ -107,7 +107,7 @@ export type VoiceId = (typeof VOICES)[number]["id"];
 
 export const DEFAULT_VOICE: VoiceId = "st-f5";
 
-/** Tipos de voz del primer desplegable, en el orden en que se muestran. */
+/** Fuentes de voz del primer desplegable ("Fuente"), en el orden en que se muestran. */
 export const ENGINE_LABEL: Record<Voice["engine"], string> = {
   supertonic: "Supertonic (natural)",
   piper: "Piper (ligera)",
