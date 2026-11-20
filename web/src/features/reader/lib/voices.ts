@@ -1,3 +1,4 @@
+import { listCustomVoices, type CustomVoiceId } from "./custom-voices";
 import type { VoiceModel } from "./engine";
 
 /**
@@ -14,6 +15,8 @@ import type { VoiceModel } from "./engine";
  *       · Edge: voces gratuitas que el navegador Microsoft Edge ofrece a
  *         cualquier web. En otros navegadores no existen.
  *       · Azure: el catálogo completo, con la clave de Azure del propio usuario.
+ *
+ * Además, cada usuario puede añadir las suyas ("Mis voces", ver custom-voices.ts).
  *
  * Kokoro se probó y se descartó: sus 3 voces en español son latinoamericanas.
  *
@@ -103,29 +106,44 @@ export const VOICES = [
 // `string`) y `satisfies` valida la forma contra `Voice` SIN ensanchar el tipo.
 
 /** Unión de ids válidos derivada del array: si añades una voz, el tipo se actualiza solo. */
-export type VoiceId = (typeof VOICES)[number]["id"];
+export type CatalogVoiceId = (typeof VOICES)[number]["id"];
+/** Cualquier voz: del catálogo o de "Mis voces". */
+export type VoiceId = CatalogVoiceId | CustomVoiceId;
 
-export const DEFAULT_VOICE: VoiceId = "st-f5";
+export const DEFAULT_VOICE: CatalogVoiceId = "st-f5";
 
-/** Fuentes de voz del primer desplegable ("Fuente"), en el orden en que se muestran. */
-export const ENGINE_LABEL: Record<Voice["engine"], string> = {
+/**
+ * Fuentes de voz del primer desplegable ("Fuente"), en el orden en que se
+ * muestran. "Mis voces" son de Piper por dentro, pero se muestran aparte.
+ */
+export type VoiceSource = Voice["engine"] | "mine";
+export const SOURCE_LABEL: Record<VoiceSource, string> = {
   supertonic: "Supertonic (natural)",
   piper: "Piper (ligera)",
   edge: "Edge (solo en Edge)",
   azure: "Azure (tu clave)",
+  mine: "Mis voces",
 };
+
+export const sourceOf = (voice: Voice): VoiceSource =>
+  voice.engine === "piper" && voice.custom ? "mine" : voice.engine;
+
+/** Busca una voz en el catálogo y en "Mis voces". */
+const findVoice = (id: unknown): Voice | undefined =>
+  VOICES.find((v) => v.id === id) ?? listCustomVoices().find((v) => v.id === id);
 
 /**
  * TYPE GUARD: comprueba en tiempo de ejecución un valor desconocido (p. ej.
  * leído de localStorage) y, si devuelve true, TypeScript lo trata como VoiceId.
- * Una voz guardada que ya no existe (las que se quitaron) no pasa el filtro y
- * se usa la voz por defecto.
+ * Una voz guardada que ya no existe (retirada del catálogo, o borrada de "Mis
+ * voces") no pasa el filtro y se usa la voz por defecto.
  */
 export function isVoiceId(value: unknown): value is VoiceId {
-  return VOICES.some((v) => v.id === value);
+  return findVoice(value) !== undefined;
 }
 
+/** La voz pedida; si ya no existe (una voz propia que se borró), la voz por defecto. */
 export function getVoice(id: VoiceId): Voice {
-  // El `!` es seguro: el tipo VoiceId solo admite ids que existen en VOICES.
-  return VOICES.find((v) => v.id === id)!;
+  // El `!` es seguro: DEFAULT_VOICE es del catálogo, que es fijo.
+  return findVoice(id) ?? findVoice(DEFAULT_VOICE)!;
 }

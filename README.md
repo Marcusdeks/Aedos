@@ -13,6 +13,9 @@ Lector de libros y textos con voces neuronales naturales, gratuito y privado. Su
 - 🗣️ 27 voces de España, de mujer y de hombre:
   - **En tu equipo**: 2 de Supertonic 2 (las más naturales) y 5 más ligeras de Piper.
   - **En la nube** (avisando de que el texto se envía a Microsoft): 2 de Microsoft Edge (solo en ese navegador) y 18 de Azure AI Speech con la clave del propio usuario.
+- 🎙️ **Mis voces**: cada usuario puede crear una voz que suena como él y usarla en el lector. Se queda solo en su navegador. Hay dos guías paso a paso con un cuaderno gratuito de Google Colab:
+  - **Grabando tu voz**: 300 frases leídas en el Estudio de grabación de la propia web.
+  - **Con Chatterbox**: basta con 10-30 segundos de audio.
 - 🚀 Usa la tarjeta gráfica (WebGPU) cuando está disponible, o todos los núcleos de la CPU si no.
 - 💾 El modelo de voz se descarga una sola vez y queda cargado al pasar de un libro a otro.
 - ▶️ Lectura frase a frase con **resaltado**, salto con un clic y paso de página automático.
@@ -36,10 +39,11 @@ Lector de libros y textos con voces neuronales naturales, gratuito y privado. Su
 
 ```
 web/src/
-├── app/                   Rutas: biblioteca (/) y lector (/libro/[id])
+├── app/                   Rutas: biblioteca (/), lector (/libro/[id]) y Mis voces (/voces)
 ├── components/            Piezas visuales compartidas
 └── features/
     ├── library/           Importar PDF/texto, guardar libros y progreso (IndexedDB)
+    ├── my-voices/         Subir voces propias, Estudio de grabación y guías para crearlas
     └── reader/
         ├── lib/           Lógica pura: voces, segmentación en frases, caché LRU, preferencias
         ├── engine/        Motor TTS del navegador: Web Worker + cliente RPC basado en promesas
@@ -47,11 +51,17 @@ web/src/
         └── components/    Lector, navegación por páginas y barra de reproducción
 ```
 
+`voice-lab/` es un apartado aparte, en Python, para CREAR voces: el cuaderno de Google Colab que usan las guías y los scripts que lo componen (Chatterbox genera las frases con la voz clonada; Piper se reentrena con ellas). Ver su [README](voice-lab/README.md).
+
 El reproductor depende de una interfaz (`TtsEngine`), no de una implementación concreta. La web usa modelos en WebAssembly/WebGPU (un Worker por modelo, creado solo cuando se usa) y la app de escritorio usará Piper nativo desde Go, **reutilizando la misma lógica de reproducción**.
 
 Piper se ejecuta con un Worker propio (fonetizador espeak-ng en WebAssembly + ONNX Runtime) en vez de con una librería: el fonetizador se crea una sola vez y se usan tantos hilos como núcleos reales. Mientras suena una frase se preparan las 3 siguientes, y las que dejan de hacer falta (salto de frase, cambio de voz) se cancelan.
 
 El modelo de Supertonic se guarda en OPFS (el sistema de ficheros privado del navegador) en vez de en la Cache API, que en Brave falla al guardar y obligaba a descargar 250 MB en cada visita. La web se sirve con aislamiento de origen (cabeceras COOP/COEP) para que ONNX Runtime pueda usar varios hilos.
+
+### Voces propias
+
+Una voz propia es un modelo de Piper (`.onnx` + `.onnx.json`) que el usuario sube en **Mis voces**. Se guarda en OPFS y nunca sale del navegador. Al subirla se comprueba que el `.onnx` es un modelo ONNX, que no pesa demasiado y que la configuración es de castellano de España; de la configuración se guarda solo una copia limpia de los campos que se usan. El id de cada voz es también su nombre de fichero, así que se valida con una expresión estricta para que nunca apunte a otro fichero.
 
 ### Seguridad de las voces de Azure
 
@@ -71,7 +81,7 @@ Otros scripts: `npm test`, `npm run typecheck`, `npm run lint`, `npm run format`
 
 ## Tests e integración continua
 
-Los tests unitarios (Vitest) cubren la lógica pura: segmentación en frases, limpieza del texto de los PDF, caché LRU de audios, cola del Worker, validación de preferencias, catálogo de voces, credenciales de Azure, escape del SSML e ids de contenido. Están junto al código que prueban (`*.test.ts`).
+Los tests unitarios (Vitest) cubren la lógica pura: segmentación en frases, limpieza del texto de los PDF, caché LRU de audios, cola del Worker, validación de preferencias, catálogo de voces, validación de voces propias, credenciales de Azure, escape del SSML, ids de contenido, creación de .zip y recorte de silencios. Están junto al código que prueban (`*.test.ts`).
 
 En cada push, [GitHub Actions](.github/workflows/ci.yml) comprueba formato, tipos, lint, tests y que el proyecto compila.
 
@@ -79,6 +89,7 @@ En cada push, [GitHub Actions](.github/workflows/ci.yml) comprueba formato, tipo
 
 - [x] Importar PDF y leer libros completos
 - [x] Guardar el punto de lectura (página / frase)
+- [x] Voces propias (creadas con Google Colab)
 - [ ] Importar EPUB
 - [ ] App de escritorio (Go + Wails) con biblioteca en una carpeta local
 - [ ] Cuentas de usuario y sincronización
@@ -87,4 +98,6 @@ En cada push, [GitHub Actions](.github/workflows/ci.yml) comprueba formato, tipo
 ## Créditos
 
 - [Supertonic 2](https://huggingface.co/Supertone/supertonic-2) (Supertone), licencia OpenRAIL-M, ejecutado con [Transformers.js](https://github.com/huggingface/transformers.js).
+- [Chatterbox](https://github.com/resemble-ai/chatterbox) (Resemble AI, MIT), solo en el cuaderno para crear voces.
+- Frases del Estudio de grabación: [Mozilla Common Voice](https://github.com/common-voice/common-voice) (dominio público, CC0).
 - [Piper](https://github.com/rhasspy/piper) (Rhasspy), con su fonetizador para navegador [piper-wasm](https://github.com/diffusion-studio/piper-wasm) (MIT). Cada modelo de voz tiene su propia licencia; consúltala en su ficha de [HuggingFace](https://huggingface.co/rhasspy/piper-voices).

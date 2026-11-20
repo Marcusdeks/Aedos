@@ -22,3 +22,11 @@ export class WebTtsEngine implements TtsEngine {
       : this.#local.synthesize(text, voice, options);
   }
 }
+
+/**
+ * UN motor para toda la pestaña, compartido por el lector y "Mis voces":
+ * sobrevive al cambiar de libro o de página, así el modelo de voz no se
+ * prepara otra vez. (Crearlo es barato: los Workers no se crean hasta la
+ * primera frase.)
+ */
+export const engine = new WebTtsEngine();

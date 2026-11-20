@@ -18,7 +18,9 @@
  */
 import createPiperPhonemize from "@diffusionstudio/piper-wasm/build/piper_phonemize.js";
 import * as ort from "onnxruntime-web/wasm";
+import type { CustomVoiceId, PiperConfig } from "../lib/custom-voices";
 import type { DownloadProgress, PiperVoiceModel } from "../lib/engine";
+import { readVoiceFiles } from "./custom-voice-files";
 import { cachedFetch } from "./opfs-cache";
 import { createQueue, type WorkerMessage, type WorkerResponse } from "./protocol";
 import { encodeWav } from "./wav";
@@ -84,11 +86,6 @@ function getPhonemizer() {
 
 // ── 2. Modelo de la voz ──────────────────────────────────────────────────────
 
-interface PiperConfig {
-  audio: { sample_rate: number };
-  inference: { noise_scale: number; length_scale: number; noise_w: number };
-}
-
 interface LoadedModel {
   session: ort.InferenceSession;
   config: PiperConfig;
@@ -107,7 +104,8 @@ function modelUrl(model: string): string {
  * "sharvard" (hombre y mujer) comparten modelo: cambiar entre ellas no recarga.
  * Se guarda UN modelo: el anterior se libera para no acumular memoria.
  */
-function getModel(model: string, onProgress: (p: DownloadProgress) => void): Promise<LoadedModel> {
+function getModel(voice: PiperVoiceModel, onProgress: (p: DownloadProgress) => void): Promise<LoadedModel> {
+  const { model } = voice;
   if (loaded?.model === model) return loaded.promise;
   const previous = loaded?.promise;
   const promise = (async () => {
@@ -115,11 +113,9 @@ function getModel(model: string, onProgress: (p: DownloadProgress) => void): Pro
       ({ session }) => session.release(),
       () => {},
     );
-    const url = modelUrl(model);
-    const [onnx, config] = await Promise.all([
-      cachedFetch(url).then((res) => readWithProgress(res, onProgress)),
-      cachedFetch(`${url}.json`).then((res) => res.json() as Promise<PiperConfig>),
-    ]);
+    const { onnx, config } = voice.custom
+      ? await readVoiceFiles(model as CustomVoiceId)
+      : await download(model, onProgress);
     return { session: await ort.InferenceSession.create(onnx), config };
   })();
   loaded = { model, promise };
@@ -127,6 +123,16 @@ function getModel(model: string, onProgress: (p: DownloadProgress) => void): Pro
     if (loaded?.promise === promise) loaded = null; // reintentar en la siguiente frase
   });
   return promise;
+}
+
+/** Una voz oficial: de internet la primera vez y del disco (OPFS) las siguientes. */
+async function download(model: string, onProgress: (p: DownloadProgress) => void) {
+  const url = modelUrl(model);
+  const [onnx, config] = await Promise.all([
+    cachedFetch(url).then((res) => readWithProgress(res, onProgress)),
+    cachedFetch(`${url}.json`).then((res) => res.json() as Promise<PiperConfig>),
+  ]);
+  return { onnx, config };
 }
 
 /** Lee una respuesta entera avisando de cuántos bytes lleva: la barra de "Cargando voz…". */
@@ -155,7 +161,7 @@ async function readWithProgress(res: Response, onProgress: (p: DownloadProgress)
 
 async function synthesize(id: number, text: string, voice: PiperVoiceModel): Promise<Blob> {
   const progress = (p: DownloadProgress) => reply({ id, type: "progress", progress: p });
-  const [{ session, config }, phonemize] = await Promise.all([getModel(voice.model, progress), getPhonemizer()]);
+  const [{ session, config }, phonemize] = await Promise.all([getModel(voice, progress), getPhonemizer()]);
   const ids = await phonemize(text);
 
   const { noise_scale, length_scale, noise_w } = config.inference;

@@ -1,13 +1,11 @@
 import { Equalizer } from "@/components/Equalizer";
+import { useCustomVoices } from "../hooks/useCustomVoices";
 import type { TtsPlayer } from "../hooks/useTtsPlayer";
 import { RATE_RANGE, VOLUME_RANGE } from "../lib/preferences";
-import { ENGINE_LABEL, getVoice, VOICES, type Voice, type VoiceId } from "../lib/voices";
+import { getVoice, SOURCE_LABEL, sourceOf, VOICES, type Voice, type VoiceId, type VoiceSource } from "../lib/voices";
 import { AzureSettings } from "./AzureSettings";
 
-const ENGINES = Object.keys(ENGINE_LABEL) as Voice["engine"][];
-
-/** Primera voz de una fuente: la que se elige al cambiar de fuente. */
-const firstVoiceOf = (engine: Voice["engine"]): VoiceId => VOICES.find((v) => v.engine === engine)!.id;
+const SOURCES = Object.keys(SOURCE_LABEL) as VoiceSource[];
 
 // Ancho fijo: si no, cada <select> mide lo que su opción más larga y empuja
 // velocidad y volumen a otra fila.
@@ -33,6 +31,13 @@ export function PlayerBar({ player, progress }: Props) {
   const { status, buffering, toggle, stop, voiceId, setVoiceId, rate, setRate, volume, setVolume, segments } = player;
   const isPlaying = status === "playing";
   const voice = getVoice(voiceId);
+  const source = sourceOf(voice);
+  // El catálogo fijo más las voces propias. Solo se ofrecen las fuentes que
+  // tienen alguna voz: "Mis voces" no aparece hasta que subes una.
+  const voices: readonly Voice[] = [...VOICES, ...useCustomVoices()];
+  const sources = SOURCES.filter((s) => voices.some((v) => sourceOf(v) === s));
+  /** Primera voz de una fuente: la que se elige al cambiar de fuente. */
+  const firstVoiceOf = (s: VoiceSource) => voices.find((v) => sourceOf(v) === s)!.id as VoiceId;
 
   return (
     // `sticky bottom-3`: la barra se queda pegada abajo al hacer scroll, al
@@ -99,15 +104,15 @@ export function PlayerBar({ player, progress }: Props) {
           <label className="flex min-w-0 items-center gap-2 text-sm">
             <span className="text-stone-400">Fuente</span>
             <select
-              value={voice.engine}
+              value={source}
               // Al cambiar de fuente se elige su primera voz. El valor llega como
-              // string: lo estrechamos, seguro porque las opciones salen de ENGINES.
-              onChange={(e) => setVoiceId(firstVoiceOf(e.target.value as Voice["engine"]))}
+              // string: lo estrechamos, seguro porque las opciones salen de SOURCES.
+              onChange={(e) => setVoiceId(firstVoiceOf(e.target.value as VoiceSource))}
               className={SELECT_CLASS}
             >
-              {ENGINES.map((engine) => (
-                <option key={engine} value={engine}>
-                  {ENGINE_LABEL[engine]}
+              {sources.map((s) => (
+                <option key={s} value={s}>
+                  {SOURCE_LABEL[s]}
                 </option>
               ))}
             </select>
@@ -115,11 +120,13 @@ export function PlayerBar({ player, progress }: Props) {
           <label className="flex min-w-0 items-center gap-2 text-sm">
             <span className="text-stone-400">Voz</span>
             <select value={voiceId} onChange={(e) => setVoiceId(e.target.value as VoiceId)} className={SELECT_CLASS}>
-              {VOICES.filter((v) => v.engine === voice.engine).map((v) => (
-                <option key={v.id} value={v.id}>
-                  {voiceLabel(v)}
-                </option>
-              ))}
+              {voices
+                .filter((v) => sourceOf(v) === source)
+                .map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {voiceLabel(v)}
+                  </option>
+                ))}
             </select>
           </label>
           {voice.engine === "azure" && <AzureSettings />}

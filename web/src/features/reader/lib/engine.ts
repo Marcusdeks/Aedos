@@ -54,6 +54,8 @@ export interface PiperVoiceModel {
   model: string;
   /** Índice del hablante dentro del modelo (0 si el modelo solo tiene uno). */
   speaker: number;
+  /** Voz creada por el usuario ("Mis voces"): se lee de su navegador, no de internet. */
+  custom?: true;
 }
 
 /** Azure AI Speech (nube de Microsoft, con la clave del propio usuario). */

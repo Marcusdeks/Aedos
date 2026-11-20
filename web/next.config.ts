@@ -65,8 +65,8 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           // Al salir hacia otra web, no contarle qué página de Aedos estabas leyendo.
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          // Esta web no usa cámara ni geolocalización: se niegan de entrada.
-          { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=()" },
+          // Cámara y ubicación, negadas de entrada. El micrófono, solo para esta web (Estudio de grabación).
+          { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(self)" },
         ],
       },
     ];
