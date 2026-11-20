@@ -1,0 +1,123 @@
+# Aedos · Laboratorio de voces
+
+Este apartado sirve para **crear una voz nueva** para Aedos.
+
+**Para usuarios de Aedos:** el camino fácil son las guías de la web
+(**Mis voces**) y el cuaderno de Google Colab
+[`Aedos_crear_voz.ipynb`](Aedos_crear_voz.ipynb). Funcionan gratis, sin
+instalar nada, y aceptan dos métodos:
+- **`grabaciones`:** el `.zip` del Estudio de grabación de la web (300 frases leídas por ti).
+- **`chatterbox`:** 10-30 segundos de audio; los pasos 1 y 2 de abajo se hacen en Colab.
+
+Los scripts de esta carpeta son los que usa el cuaderno. También se pueden
+ejecutar en local (abajo), por ejemplo para probar Chatterbox con una muestra.
+
+El resto de este documento explica el método `chatterbox` en local, que parte
+de una grabación de 10-30 segundos. Está separado de la web (`../web`) porque no
+forma parte de la aplicación. Es un taller que se usa de vez en cuando, y su
+resultado es un fichero `.onnx` que la web carga como cualquier otra voz de
+Piper.
+
+## La idea
+
+| Paso | Herramienta | Qué hace | Dónde |
+|---|---|---|---|
+| 0 | Micrófono | Grabas 10-30 s de la voz | Tu PC |
+| 1 | `preparar_frases.py` | Elige ~1200 frases variadas en castellano | Tu PC (segundos) |
+| 2 | `generar_dataset.py` | Chatterbox lee esas frases **con la voz grabada** | PC con GPU o Colab (en un i3 sin GPU: ~5 min por frase) |
+| 3 | Entrenamiento de Piper | Ajusta una voz de Piper en España para que suene como el dataset | Google Colab (GPU gratis) |
+| 4 | Aedos | Se añade el `.onnx` resultante (~60 MB) al catálogo | La web |
+
+**Por qué no se usa Chatterbox directamente en Aedos:** clona voces muy
+bien, pero pesa ~3 GB y en un portátil sin tarjeta gráfica tarda mucho más en
+generar una frase de lo que dura leerla. Piper, en cambio, pesa ~60 MB y lee
+en tiempo real en cualquier PC o móvil. Así que Chatterbox actúa como
+"profesor" una sola vez, y luego Piper "imita" su voz para siempre.
+
+## Permiso y ética
+
+- **Tu propia voz:** no hace falta ningún permiso.
+- **La voz de otra persona:** necesitas su permiso **explícito**, mejor por
+  escrito. En la UE la voz es un dato personal (RGPD).
+- Las grabaciones y los audios generados **no se suben nunca** a git. Están
+  en `.gitignore` (`muestras/`, `dataset/`, `salida/`).
+- Los audios de Chatterbox llevan una marca de agua inaudible (Perth) que
+  permite detectar que son sintéticos.
+
+## Instalación (una vez)
+
+Requiere Python 3.11. Desde esta carpeta, en una terminal Bash:
+
+```sh
+python -m venv .venv
+.venv/Scripts/python -m pip install -r requirements.txt   # ~1 GB (PyTorch para CPU)
+
+# Código oficial de Chatterbox para español de España (MIT)
+git clone --depth 1 https://huggingface.co/spaces/ResembleAI/Chatterbox-Multilingual-TTS-es-es .cache/chatterbox-space
+
+# Frases de Mozilla Common Voice en castellano (dominio público, CC0)
+mkdir -p .cache/textos
+curl -L -o .cache/textos/sentence-collector.txt https://raw.githubusercontent.com/common-voice/common-voice/main/server/data/es/sentence-collector.txt
+```
+
+La primera vez que se ejecuta el paso 2, Chatterbox descarga sus modelos
+(unos 3 GB) en la caché de Hugging Face (`~/.cache/huggingface`).
+
+## Paso 0 · Grabar la muestra
+
+- Entre 10 y 30 segundos de habla seguida y natural, en castellano.
+- Una habitación silenciosa, sin música ni eco y sin otras voces.
+- Con el móvil vale. Guarda el fichero en `muestras/` (wav, mp3 o m4a).
+- Chatterbox imita **cómo** suena la muestra: el tono, el ritmo y el acento.
+  Si lees como un robot, la voz leerá como un robot.
+
+## Paso 1 · Frases
+
+```sh
+.venv/Scripts/python preparar_frases.py .cache/textos/sentence-collector.txt
+```
+
+Crea `frases.txt`. Descarta las frases con números, siglas o símbolos,
+porque Chatterbox y Piper podrían leerlos de forma distinta.
+
+## Paso 2 · Generar el dataset
+
+```sh
+# Prueba rápida con 5 frases, para escuchar el resultado antes de la noche entera:
+.venv/Scripts/python generar_dataset.py muestras/mi-voz.wav --limite 5
+
+# Todo (se puede parar con Ctrl+C y continuar después):
+.venv/Scripts/python generar_dataset.py muestras/mi-voz.wav
+```
+
+Crea `dataset/wavs/*.wav` y `dataset/metadata.csv`, que es el formato que
+pide Piper. Las frases que salen mal (muy cortas o muy largas para su texto)
+se reintentan, y si fallan otra vez se apuntan en
+`dataset/descartadas.txt`.
+
+**Antes de entrenar, escucha unas cuantas.** Si el acento no es de España,
+no sirve: se cambia la muestra y se repite.
+
+## Paso 3 · Entrenar Piper
+
+Se hace con el cuaderno [`Aedos_crear_voz.ipynb`](Aedos_crear_voz.ipynb), en
+Google Colab, porque el entrenamiento necesita una tarjeta gráfica NVIDIA y
+Linux. Se sube la carpeta `dataset/` comprimida en .zip (paso 3A del
+cuaderno) o se genera allí mismo (paso 3B).
+
+El cuaderno parte de la voz `es_ES-davefx-medium` (checkpoint oficial en
+`rhasspy/piper-checkpoints`) y la ajusta con el dataset usando
+[piper1-gpl](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/TRAINING.md).
+Al final descarga el `.onnx` y su `.onnx.json`, que se suben en **Mis voces**.
+
+[a confirmar en la primera ejecución real: tiempos en Colab, y que piper1-gpl
+carga sin problemas el checkpoint de davefx, que se entrenó con la versión
+antigua de Piper.]
+
+## Créditos
+
+- [Chatterbox](https://github.com/resemble-ai/chatterbox) de Resemble AI, en
+  concreto el modelo `ResembleAI/Chatterbox-Multilingual-es-es` (MIT).
+- [Piper](https://github.com/OHF-Voice/piper1-gpl) (GPL-3.0). Su código solo
+  se usa para entrenar y no se incluye en Aedos.
+- Frases: [Mozilla Common Voice](https://github.com/common-voice/common-voice) (CC0).

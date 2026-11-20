@@ -1,0 +1,11 @@
+# Entorno de Python y código/modelos descargados: se recrean con el README.
+.venv/
+.cache/
+__pycache__/
+
+# Grabaciones y audios generados: son la VOZ de una persona (dato personal)
+# y pesan cientos de MB. Nunca se suben al repositorio.
+muestras/
+dataset/
+salida/
+frases.txt
