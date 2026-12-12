@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { crc32, createZip } from "./zip";
+import { crc32, createZip, readZip } from "./zip";
 
 const text = (s: string) => new TextEncoder().encode(s);
 
@@ -26,5 +26,22 @@ describe("zip", () => {
     expect(view.getUint32(indexStart, true)).toBe(0x02014b50);
     // Los datos van tal cual (sin comprimir), justo detrás de la cabecera y el nombre.
     expect(new TextDecoder().decode(zip.slice(30 + "metadata.csv".length, 30 + 12 + 15))).toBe("0001.wav|Hola.\n");
+  });
+});
+
+describe("readZip", () => {
+  it("recupera los ficheros que guardó createZip", async () => {
+    const zip = createZip([
+      { name: "a.txt", data: text("hola") },
+      { name: "carpeta/b.bin", data: Uint8Array.of(1, 2, 3) },
+    ]);
+    const files = await readZip(zip);
+    expect([...files.keys()]).toEqual(["a.txt", "carpeta/b.bin"]);
+    expect(await files.get("a.txt")!.text()).toBe("hola");
+    expect([...new Uint8Array(await files.get("carpeta/b.bin")!.arrayBuffer())]).toEqual([1, 2, 3]);
+  });
+
+  it("rechaza lo que no es un .zip", async () => {
+    await expect(readZip(new Blob(["esto no es un zip, solo texto suelto"]))).rejects.toThrow(/no es un .zip/);
   });
 });

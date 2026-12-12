@@ -44,6 +44,7 @@ describe("parsePiperConfig", () => {
     expect(parsePiperConfig(CONFIG)).toEqual({
       audio: { sample_rate: 22050 },
       inference: { noise_scale: 0.667, length_scale: 1, noise_w: 0.8 },
+      espeak: { voice: "es" },
     });
   });
 
@@ -55,7 +56,7 @@ describe("parsePiperConfig", () => {
 
   it("rechaza frecuencias y ajustes absurdos", () => {
     expect(() => parsePiperConfig({ ...CONFIG, audio: { sample_rate: 1e9 } })).toThrow(/frecuencia/);
-    expect(() => parsePiperConfig({ ...CONFIG, inference: { length_scale: "1" } })).toThrow(/inference/);
+    expect(() => parsePiperConfig({ ...CONFIG, inference: { length_scale: "1" } })).toThrow(/ajustes de lectura/);
   });
 
   it("usa los ajustes por defecto de Piper si faltan", () => {

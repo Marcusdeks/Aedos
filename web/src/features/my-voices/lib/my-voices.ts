@@ -8,6 +8,7 @@ import {
   type CustomVoiceId,
 } from "@/features/reader/lib/custom-voices";
 import type { Voice } from "@/features/reader/lib/voices";
+import { isVoicePack, PACK_EXTENSION, readVoicePack } from "./voice-pack";
 
 /** Una voz "medium" de Piper pesa ~60 MB y una "high" ~110 MB. Más de esto no es una voz de Piper. */
 const MAX_MODEL_BYTES = 200 * 1_048_576;
@@ -16,7 +17,10 @@ const MAX_CONFIG_BYTES = 1_048_576;
 export interface NewVoice {
   name: string;
   gender: Voice["gender"];
-  /** Los ficheros que eligió el usuario: deben ser el .onnx y su .onnx.json. */
+  /**
+   * Los ficheros que eligió el usuario: el fichero de una voz de Aedos
+   * (.aedosvoz) o los dos de una voz compatible descargada (.onnx y .onnx.json).
+   */
   files: File[];
 }
 
@@ -28,10 +32,27 @@ export function pickVoiceFiles(files: File[]): { model: File; config: File } {
   const model = files.find((f) => /\.onnx$/i.test(f.name));
   const config = files.find((f) => /\.json$/i.test(f.name));
   if (files.length !== 2 || !model || !config)
-    throw new Error("Elige los DOS ficheros de la voz: el modelo (.onnx) y su configuración (.onnx.json).");
-  if (model.size > MAX_MODEL_BYTES) throw new Error("El modelo pesa demasiado para ser una voz de Piper.");
-  if (config.size > MAX_CONFIG_BYTES) throw new Error("La configuración pesa demasiado para ser de Piper.");
+    throw new Error(
+      `Elige el fichero de la voz (${PACK_EXTENSION}), o los DOS ficheros de una voz descargada (.onnx y .onnx.json).`,
+    );
+  checkSizes(model, config);
   return { model, config };
+}
+
+function checkSizes(model: Blob, config: Blob): void {
+  if (model.size > MAX_MODEL_BYTES) throw new Error("La voz pesa demasiado: no parece una voz compatible.");
+  if (config.size > MAX_CONFIG_BYTES)
+    throw new Error("La configuración pesa demasiado: no parece de una voz compatible.");
+}
+
+/** Saca el modelo y la configuración de lo elegido: un fichero de voz de Aedos o los dos sueltos. */
+async function voiceFiles(files: File[]): Promise<{ model: Blob; config: Blob }> {
+  if (files.length === 1 && isVoicePack(files[0])) {
+    const { model, config } = await readVoicePack(files[0]);
+    checkSizes(model, config);
+    return { model, config };
+  }
+  return pickVoiceFiles(files);
 }
 
 /**
@@ -40,7 +61,7 @@ export function pickVoiceFiles(files: File[]): { model: File; config: File } {
  * No garantiza que sea una voz válida (eso se ve al probarla), pero descarta
  * enseguida haber elegido otro fichero por error.
  */
-async function looksLikeOnnx(model: File): Promise<boolean> {
+async function looksLikeOnnx(model: Blob): Promise<boolean> {
   const [first] = new Uint8Array(await model.slice(0, 1).arrayBuffer());
   return first === 0x08;
 }
@@ -51,13 +72,13 @@ export async function importVoice({ name, gender, files }: NewVoice): Promise<Cu
   if (!cleanName || cleanName.length > NAME_MAX_LENGTH)
     throw new Error(`Ponle a la voz un nombre de 1 a ${NAME_MAX_LENGTH} caracteres.`);
 
-  const { model, config } = pickVoiceFiles(files);
-  if (!(await looksLikeOnnx(model))) throw new Error(`«${model.name}» no es un modelo ONNX.`);
+  const { model, config } = await voiceFiles(files);
+  if (!(await looksLikeOnnx(model))) throw new Error("El fichero elegido no es una voz compatible.");
   let json: unknown;
   try {
     json = JSON.parse(await config.text());
   } catch {
-    throw new Error(`«${config.name}» no es un JSON válido.`);
+    throw new Error("La configuración de la voz está dañada.");
   }
   const piperConfig = parsePiperConfig(json);
 

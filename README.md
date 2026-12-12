@@ -13,9 +13,9 @@ Lector de libros y textos con voces neuronales naturales, gratuito y privado. Su
 - 🗣️ 27 voces de España, de mujer y de hombre:
   - **En tu equipo**: 2 de Supertonic 2 (las más naturales) y 5 más ligeras de Piper.
   - **En la nube** (avisando de que el texto se envía a Microsoft): 2 de Microsoft Edge (solo en ese navegador) y 18 de Azure AI Speech con la clave del propio usuario.
-- 🎙️ **Mis voces**: cada usuario puede crear una voz que suena como él y usarla en el lector. Se queda solo en su navegador. Hay dos guías paso a paso con un cuaderno gratuito de Google Colab:
-  - **Grabando tu voz**: 300 frases leídas en el Estudio de grabación de la propia web.
-  - **Con Chatterbox**: basta con 10-30 segundos de audio.
+- 🎙️ **Mis voces**: conserva la voz de un familiar o amigo (o la tuya) y escucha tus libros con ella. Se queda solo en el dispositivo y se comparte como **un único fichero `.aedosvoz`** (AirDrop, WhatsApp, pendrive…). Dos guías paso a paso, con un cuaderno gratuito de Google Colab:
+  - **Grabando su voz**: 300 frases leídas en el Estudio de grabación de la propia web.
+  - **Con una grabación corta**: bastan 10-30 segundos de audio (Chatterbox genera el resto).
 - 🚀 Usa la tarjeta gráfica (WebGPU) cuando está disponible, o todos los núcleos de la CPU si no.
 - 💾 El modelo de voz se descarga una sola vez y queda cargado al pasar de un libro a otro.
 - ▶️ Lectura frase a frase con **resaltado**, salto con un clic y paso de página automático.
@@ -61,7 +61,7 @@ El modelo de Supertonic se guarda en OPFS (el sistema de ficheros privado del na
 
 ### Voces propias
 
-Una voz propia es un modelo de Piper (`.onnx` + `.onnx.json`) que el usuario sube en **Mis voces**. Se guarda en OPFS y nunca sale del navegador. Al subirla se comprueba que el `.onnx` es un modelo ONNX, que no pesa demasiado y que la configuración es de castellano de España; de la configuración se guarda solo una copia limpia de los campos que se usan. El id de cada voz es también su nombre de fichero, así que se valida con una expresión estricta para que nunca apunte a otro fichero.
+Una voz propia es un modelo de Piper que el usuario guarda en **Mis voces**, normalmente como fichero `.aedosvoz` (un .zip sin comprimir con el modelo, su configuración y el nombre/género; Aedos lo crea y lo lee sin librerías). También se aceptan los dos ficheros sueltos (`.onnx` + `.onnx.json`) de una voz de Piper descargada. Se guarda en OPFS y nunca sale del navegador. Al subirla se comprueba que el `.onnx` es un modelo ONNX, que no pesa demasiado y que la configuración es de castellano de España; de la configuración se guarda solo una copia limpia de los campos que se usan. El id de cada voz es también su nombre de fichero, así que se valida con una expresión estricta para que nunca apunte a otro fichero.
 
 ### Seguridad de las voces de Azure
 

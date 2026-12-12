@@ -1,58 +1,58 @@
 import type { Metadata } from "next";
-import { ColabSteps, ConsentStep, GuidePage, Step, Ui } from "@/features/my-voices/components/Guide";
+import { ConsentStep, CreatorSteps, GuidePage, Step, Ui } from "@/features/my-voices/components/Guide";
 import { RecordingStudio } from "@/features/my-voices/components/RecordingStudio";
 
 export const metadata: Metadata = {
-  title: "Crear tu voz grabando · Aedos",
-  description: "Graba 300 frases y crea gratis con Google Colab una voz que suena como tú.",
+  title: "Crear una voz grabando · Aedos",
+  description: "Graba 300 frases y crea gratis una voz que suena como tú, o como esa persona tan especial.",
 };
 
 export default function RecordGuidePage() {
   return (
     <GuidePage
-      title="Crear tu voz grabando"
+      title="Grabando su voz"
       intro={
         <p>
-          Grabas 300 frases cortas aquí mismo (unos 30 minutos) y Google Colab entrena con ellas una voz de Piper. Como
-          aprende de tu voz de verdad, es el método más fiel.
+          Siéntate con esa persona, y que lea en voz alta 300 frases cortas aquí mismo (unos 30 minutos). Con ellas se
+          crea una voz que suena como ella de verdad. Es el método más fiel.
         </p>
       }
     >
       <ConsentStep />
 
-      <Step title="Prepara el sitio">
+      <Step title="Prepara el momento">
         <ul>
           <li>Una habitación silenciosa: sin música, tele, ventilador ni otras voces.</li>
-          <li>Mejor unos auriculares con micrófono que el del portátil. Siempre a la misma distancia de la boca.</li>
           <li>
-            Lee con naturalidad y siempre con el mismo tono: la voz copiará <em>cómo</em> lees. Si lees como un robot,
-            sonará a robot.
+            Un buen micrófono ayuda mucho: el de un móvil reciente suele ser mejor que el de un portátil. Siempre a la
+            misma distancia de la boca.
+          </li>
+          <li>
+            Que lea con naturalidad, como cuando lee un cuento: la voz copiará <em>cómo</em> lee. Sin prisa: se puede
+            parar y seguir otro día.
           </li>
         </ul>
       </Step>
 
       <Step title="Graba las frases">
         <p>
-          Pulsa <Ui>Grabar</Ui>, lee la frase y pulsa <Ui>Parar</Ui>: se guarda y pasa a la siguiente. Si te equivocas,
-          vuelve atrás y pulsa <Ui>Volver a grabar</Ui>. El navegador te pedirá permiso para usar el micrófono.
-        </p>
-        <p className="text-sm text-stone-400">
-          Las grabaciones se guardan en este navegador: puedes parar y seguir otro día.
+          Pulsa <Ui>Grabar</Ui>, lee la frase y pulsa <Ui>Parar</Ui>: se guarda y pasa a la siguiente. Si sale mal,
+          vuelve atrás y pulsa <Ui>Volver a grabar</Ui>. El navegador pedirá permiso para usar el micrófono.
         </p>
         <RecordingStudio />
       </Step>
 
-      <Step title="Descarga el .zip">
+      <Step title="Descarga las grabaciones">
         <p>
-          Cuando acabes, pulsa <Ui>Descargar .zip para Colab</Ui>. Se descarga <code>aedos-grabaciones.zip</code> con
-          tus grabaciones y sus textos.
+          Cuando acabéis, pulsa <Ui>Descargar grabaciones</Ui>. Se descarga <code>aedos-grabaciones.zip</code>. Si
+          habéis grabado en el móvil, puedes pasar este fichero a un ordenador para los siguientes pasos.
         </p>
       </Step>
 
-      <ColabSteps
+      <CreatorSteps
         method="grabaciones"
         dataStep={
-          <Step title="Paso 3A del cuaderno: sube tus grabaciones">
+          <Step title="Paso 3A: sube las grabaciones">
             <p>
               Pulsa ▶ en el paso <Ui>3A</Ui>, luego <Ui>Elegir archivos</Ui> y elige <code>aedos-grabaciones.zip</code>.
               (El paso 3B es del otro método: sáltatelo.)

@@ -118,6 +118,8 @@ export function removeCustomVoiceEntry(id: CustomVoiceId): void {
 export interface PiperConfig {
   audio: { sample_rate: number };
   inference: { noise_scale: number; length_scale: number; noise_w: number };
+  /** El idioma. Se conserva para que una voz descargada (ver voice-pack.ts) pase la validación al volver a subirla. */
+  espeak: { voice: "es" };
 }
 
 const isNumberIn = (value: unknown, min: number, max: number): value is number =>
@@ -138,16 +140,19 @@ export function parsePiperConfig(json: unknown): PiperConfig {
 
   // Aedos solo ofrece castellano de España. En espeak, "es" es el de España;
   // el latinoamericano es "es-419".
-  if (config?.espeak?.voice !== "es")
-    throw new Error("La voz no es de castellano de España (en su configuración, espeak.voice debe ser «es»).");
+  if (config?.espeak?.voice !== "es") throw new Error("La voz no es de castellano de España.");
   const sampleRate = config.audio?.sample_rate;
   if (!Number.isInteger(sampleRate) || !isNumberIn(sampleRate, 8000, 48000))
-    throw new Error("La configuración no indica una frecuencia de audio válida (audio.sample_rate).");
+    throw new Error("La configuración de la voz no es válida (frecuencia de audio).");
 
   // Si faltan los ajustes de lectura, los valores por defecto de Piper.
   const { noise_scale = 0.667, length_scale = 1, noise_w = 0.8 } = config.inference ?? {};
   if (!isNumberIn(noise_scale, 0, 2) || !isNumberIn(length_scale, 0.1, 5) || !isNumberIn(noise_w, 0, 2))
-    throw new Error("Los ajustes de lectura de la configuración (inference) no son válidos.");
+    throw new Error("La configuración de la voz no es válida (ajustes de lectura).");
 
-  return { audio: { sample_rate: sampleRate }, inference: { noise_scale, length_scale, noise_w } };
+  return {
+    audio: { sample_rate: sampleRate },
+    inference: { noise_scale, length_scale, noise_w },
+    espeak: { voice: "es" },
+  };
 }

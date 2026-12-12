@@ -7,12 +7,16 @@ Este apartado sirve para **crear una voz nueva** para Aedos.
 [`Aedos_crear_voz.ipynb`](Aedos_crear_voz.ipynb). Funcionan gratis, sin
 instalar nada, y aceptan dos métodos:
 - **`grabaciones`:** el `.zip` del Estudio de grabación de la web (300 frases leídas por ti).
-- **`chatterbox`:** 10-30 segundos de audio; los pasos 1 y 2 de abajo se hacen en Colab.
+- **`muestra`:** 10-30 segundos de audio; los pasos 1 y 2 de abajo se hacen en Colab (con Chatterbox).
+
+El cuaderno termina descargando **un único fichero `.aedosvoz`** (un .zip sin
+comprimir con `aedos-voz.json`, `voz.onnx` y `voz.onnx.json`), que se guarda en
+Aedos y se puede compartir.
 
 Los scripts de esta carpeta son los que usa el cuaderno. También se pueden
 ejecutar en local (abajo), por ejemplo para probar Chatterbox con una muestra.
 
-El resto de este documento explica el método `chatterbox` en local, que parte
+El resto de este documento explica el método `muestra` en local, que parte
 de una grabación de 10-30 segundos. Está separado de la web (`../web`) porque no
 forma parte de la aplicación. Es un taller que se usa de vez en cuando, y su
 resultado es un fichero `.onnx` que la web carga como cualquier otra voz de
@@ -108,7 +112,7 @@ cuaderno) o se genera allí mismo (paso 3B).
 El cuaderno parte de la voz `es_ES-davefx-medium` (checkpoint oficial en
 `rhasspy/piper-checkpoints`) y la ajusta con el dataset usando
 [piper1-gpl](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/TRAINING.md).
-Al final descarga el `.onnx` y su `.onnx.json`, que se suben en **Mis voces**.
+Al final descarga el fichero `.aedosvoz`, que se guarda en **Mis voces**.
 
 [a confirmar en la primera ejecución real: tiempos en Colab, y que piper1-gpl
 carga sin problemas el checkpoint de davefx, que se entrenó con la versión

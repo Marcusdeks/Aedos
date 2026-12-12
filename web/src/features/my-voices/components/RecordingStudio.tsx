@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { downloadBlob } from "../lib/download";
 import { toPiperWav } from "../lib/recording";
 import { clearRecordings, exportDataset, listRecorded, readRecording, saveRecording } from "../lib/studio-storage";
+import { WARM_BUTTON, WARM_CARD, WARM_MUTED, WARM_PRIMARY } from "./warm";
 
 /** Frases de Mozilla Common Voice (dominio público), en /public. */
 const SENTENCES_URL = "/voces/frases-estudio.txt";
@@ -11,14 +13,11 @@ const MIN_RECORDINGS = 100;
 /** Menos de medio segundo de voz: no se ha oído nada (micrófono silenciado, muy lejos...). */
 const MIN_SECONDS = 0.5;
 
-const BUTTON_CLASS =
-  "rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm transition hover:bg-white/10 disabled:opacity-40";
-
 type Phase = "idle" | "recording" | "processing";
 
 /**
  * Estudio de grabación: enseña las frases una a una, graba cada una con el
- * micrófono y al final entrega el .zip que pide el cuaderno de Colab.
+ * micrófono y al final entrega el .zip con las grabaciones para crear la voz.
  */
 export function RecordingStudio() {
   const [sentences, setSentences] = useState<string[]>([]);
@@ -101,15 +100,7 @@ export function RecordingStudio() {
     await audio.play();
   };
 
-  const download = async () => {
-    const zip = await exportDataset(sentences, recorded);
-    // Descargar un Blob: un enlace temporal con `download` y un clic simulado.
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(zip);
-    link.download = "aedos-grabaciones.zip";
-    link.click();
-    URL.revokeObjectURL(link.href);
-  };
+  const download = async () => downloadBlob(await exportDataset(sentences, recorded), "aedos-grabaciones.zip");
 
   const clearAll = async () => {
     if (!window.confirm("¿Borrar TODAS tus grabaciones de este navegador?")) return;
@@ -118,29 +109,34 @@ export function RecordingStudio() {
     setIndex(0);
   };
 
-  if (sentences.length === 0) return <p className="text-stone-400">{error ?? "Cargando frases…"}</p>;
+  if (sentences.length === 0) return <p className={WARM_MUTED}>{error ?? "Cargando frases…"}</p>;
 
   const isRecording = phase === "recording";
   const busy = phase !== "idle";
   return (
-    <div className="flex flex-col gap-5 rounded-3xl border border-white/10 bg-white/[0.03] p-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-stone-400">
+    <div className={`flex flex-col gap-5 p-6 sm:p-8 ${WARM_CARD}`}>
+      <div className={`flex flex-wrap items-baseline justify-between gap-2 text-sm ${WARM_MUTED}`}>
         <span>
           Frase {index + 1} de {sentences.length} {recorded.has(index) && "· ya grabada"}
         </span>
         <span className="tabular-nums">{recorded.size} grabadas</span>
       </div>
 
-      <p className="min-h-24 font-serif text-2xl leading-relaxed text-balance">{sentences[index]}</p>
+      {/* La frase, como en la página de un libro: letra serif, grande y en tono papel antiguo. */}
+      <p className="min-h-24 font-serif text-2xl leading-relaxed text-balance text-amber-50 sm:text-3xl">
+        «{sentences[index]}»
+      </p>
 
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
           onClick={() => (isRecording ? recorderRef.current?.stop() : void startRecording())}
           disabled={phase === "processing"}
-          className={`rounded-full px-6 py-3 font-semibold text-white transition disabled:opacity-50 ${
-            isRecording ? "animate-pulse bg-red-600" : "from-brand-2 to-brand-3 bg-linear-to-r hover:brightness-110"
-          }`}
+          className={
+            isRecording
+              ? "animate-pulse rounded-full bg-red-600 px-6 py-3 font-semibold text-white transition"
+              : WARM_PRIMARY
+          }
         >
           {isRecording ? "■ Parar" : recorded.has(index) ? "● Volver a grabar" : "● Grabar"}
         </button>
@@ -148,7 +144,7 @@ export function RecordingStudio() {
           type="button"
           onClick={() => void listen()}
           disabled={busy || !recorded.has(index)}
-          className={BUTTON_CLASS}
+          className={WARM_BUTTON}
         >
           Escuchar
         </button>
@@ -156,7 +152,7 @@ export function RecordingStudio() {
           type="button"
           onClick={() => setIndex((i) => i - 1)}
           disabled={busy || index === 0}
-          className={BUTTON_CLASS}
+          className={WARM_BUTTON}
         >
           ← Anterior
         </button>
@@ -164,7 +160,7 @@ export function RecordingStudio() {
           type="button"
           onClick={() => setIndex((i) => i + 1)}
           disabled={busy || index === sentences.length - 1}
-          className={BUTTON_CLASS}
+          className={WARM_BUTTON}
         >
           Siguiente →
         </button>
@@ -176,25 +172,25 @@ export function RecordingStudio() {
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-white/10 pt-4">
+      <div className="flex flex-wrap items-center gap-3 border-t border-amber-200/10 pt-4">
         <button
           type="button"
           onClick={() => void download()}
           disabled={busy || recorded.size < MIN_RECORDINGS}
-          className={BUTTON_CLASS}
+          className={WARM_BUTTON}
         >
-          Descargar .zip para Colab
+          Descargar grabaciones
         </button>
         <button
           type="button"
           onClick={() => void clearAll()}
           disabled={busy || recorded.size === 0}
-          className={BUTTON_CLASS}
+          className={WARM_BUTTON}
         >
           Borrar todas
         </button>
         {recorded.size < MIN_RECORDINGS && (
-          <span className="text-xs text-stone-500">
+          <span className="text-xs text-amber-100/40">
             Graba al menos {MIN_RECORDINGS} frases para poder descargar (mejor las {sentences.length}).
           </span>
         )}
