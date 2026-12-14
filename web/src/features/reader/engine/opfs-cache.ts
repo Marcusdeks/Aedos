@@ -12,6 +12,8 @@
  * (`match` y `put`), así que la librería la usa sin saber qué hay debajo.
  */
 
+import { opfsDir, writeOpfsFile } from "./opfs-write";
+
 const DIR_NAME = "aedos-models";
 
 /** `move()` (renombrar) existe en los navegadores con OPFS, pero aún no está en los tipos de TypeScript. */
@@ -19,9 +21,9 @@ type MovableFileHandle = FileSystemFileHandle & { move(newName: string): Promise
 
 let dirPromise: Promise<FileSystemDirectoryHandle> | null = null;
 
-/** Carpeta de la caché dentro de OPFS (se crea la primera vez). */
+/** Carpeta de la caché dentro de OPFS (se pide una vez y se reutiliza). */
 function dir(): Promise<FileSystemDirectoryHandle> {
-  dirPromise ??= navigator.storage.getDirectory().then((root) => root.getDirectoryHandle(DIR_NAME, { create: true }));
+  dirPromise ??= opfsDir(DIR_NAME);
   return dirPromise;
 }
 
@@ -49,13 +51,10 @@ export const opfsCache = {
    * un fichero a medias que luego se leería como si fuera el modelo bueno.
    */
   async put(key: string, response: Response): Promise<void> {
-    const folder = await dir();
     const name = fileName(key);
-    const tmp = await folder.getFileHandle(`${name}.part`, { create: true });
-    const writable = await tmp.createWritable();
-    // `pipeTo` copia el cuerpo en trozos: no hace falta tenerlo entero en memoria.
-    await response.body?.pipeTo(writable);
-    if (!response.body) await writable.close();
+    // El cuerpo se escribe en trozos, a medida que llega: no hace falta tenerlo entero en memoria.
+    await writeOpfsFile(DIR_NAME, `${name}.part`, response.body ?? "");
+    const tmp = await (await dir()).getFileHandle(`${name}.part`);
     await (tmp as MovableFileHandle).move(name);
   },
 };

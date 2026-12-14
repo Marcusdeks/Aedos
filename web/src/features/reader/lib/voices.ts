@@ -115,11 +115,14 @@ export const DEFAULT_VOICE: CatalogVoiceId = "st-f5";
 /**
  * Fuentes de voz del primer desplegable ("Fuente"), en el orden en que se
  * muestran. "Mis voces" son de Piper por dentro, pero se muestran aparte.
+ * Las voces locales no muestran el nombre de su tecnología (decisión de
+ * producto); Edge y Azure sí, porque el usuario necesita saber que dependen
+ * de ese navegador o de su clave.
  */
 export type VoiceSource = Voice["engine"] | "mine";
 export const SOURCE_LABEL: Record<VoiceSource, string> = {
-  supertonic: "Supertonic (natural)",
-  piper: "Piper (ligera)",
+  supertonic: "Natural",
+  piper: "Ligera",
   edge: "Edge (solo en Edge)",
   azure: "Azure (tu clave)",
   mine: "Mis voces",

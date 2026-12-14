@@ -114,9 +114,24 @@ El cuaderno parte de la voz `es_ES-davefx-medium` (checkpoint oficial en
 [piper1-gpl](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/TRAINING.md).
 Al final descarga el fichero `.aedosvoz`, que se guarda en **Mis voces**.
 
-[a confirmar en la primera ejecución real: tiempos en Colab, y que piper1-gpl
-carga sin problemas el checkpoint de davefx, que se entrenó con la versión
-antigua de Piper.]
+Decisiones, según la guía oficial de entrenamiento:
+
+- **Arranque en caliente** (`--model.warmstart_ckpt`): copia los pesos de
+  davefx y empieza un entrenamiento nuevo en la época 0. `--ckpt_path` solo se
+  usa para **continuar** un entrenamiento propio; con un checkpoint antiguo
+  (entrenado con la versión original de Piper) falla.
+- **2000 épocas**, la receta oficial para menos de 5 horas de audio. El ritmo
+  de aprendizaje se calcula a partir de ese número: no se cambia a mitad.
+- **Se entrena en el disco de Colab** y solo se copia a Drive el último punto
+  de guardado, cada 15 minutos: cada checkpoint pesa ~850 MB y el entrenador
+  guarda 11, que llenarían los 15 GB gratuitos de Drive.
+- **Versiones fijas:** piper1-gpl 1.9.1 por commit, y el checkpoint de davefx
+  por commit y con su SHA-256 comprobado. Se carga con pickle, que puede
+  ejecutar código: no se usa un fichero que no sea exactamente el revisado.
+
+[a confirmar en la primera ejecución real: cuánto tarda cada época en una T4,
+si cabe el lote de 32 en su memoria, y que el arranque en caliente desde
+davefx funciona de principio a fin.]
 
 ## Créditos
 

@@ -109,14 +109,17 @@ export function CreatorSteps({ method, dataStep }: { method: "grabaciones" | "mu
         </p>
       </Step>
 
-      <Step title="Paso 5: crear la voz (varias horas)">
+      <Step title="Paso 5: crear la voz (muchas horas)">
         <p>
-          Pulsa ▶ en el paso <Ui>5</Ui>. La voz va aprendiendo poco a poco a sonar como las grabaciones; tarda varias
-          horas [tiempo exacto a confirmar].
+          Pulsa ▶ en el paso <Ui>5</Ui>. La voz va aprendiendo poco a poco a sonar como las grabaciones; tarda muchas
+          horas, y seguramente más de una sesión [tiempo exacto a confirmar].
         </p>
         <ul>
           <li>Deja la pestaña abierta y el ordenador encendido (mejor en un ordenador que en el móvil).</li>
-          <li>Si se desconecta, no pasa nada: vuelve a ejecutar los pasos 1 y 2, y luego el 5. Sigue donde lo dejó.</li>
+          <li>
+            Si se desconecta, no pasa nada: el progreso se guarda cada 15 minutos. Vuelve a ejecutar los pasos 1 y 2, y
+            luego el 5, y seguirá desde ahí.
+          </li>
         </ul>
       </Step>
 
@@ -124,6 +127,10 @@ export function CreatorSteps({ method, dataStep }: { method: "grabaciones" | "mu
         <p>
           Pulsa ▶ en el paso <Ui>6</Ui>. Se descarga un único fichero, <code>tunombre{PACK_EXTENSION}</code> (unos 60
           MB). Es la voz: guárdalo bien.
+        </p>
+        <p className={`text-sm ${WARM_MUTED}`}>
+          Si se desconectó justo al terminar el paso 5, ejecuta otra vez los pasos 1, 2 y 5 (verá que ya está hecho y
+          acabará enseguida) y después el 6.
         </p>
       </Step>
 

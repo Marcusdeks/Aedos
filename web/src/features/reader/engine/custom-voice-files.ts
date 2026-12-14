@@ -1,4 +1,5 @@
 import type { CustomVoiceId, PiperConfig } from "../lib/custom-voices";
+import { opfsDir, writeOpfsFile } from "./opfs-write";
 
 /**
  * Ficheros de "Mis voces" en OPFS (el sistema de ficheros privado de cada web,
@@ -12,23 +13,14 @@ import type { CustomVoiceId, PiperConfig } from "../lib/custom-voices";
 
 const DIR_NAME = "aedos-mis-voces";
 
-const dir = () => navigator.storage.getDirectory().then((root) => root.getDirectoryHandle(DIR_NAME, { create: true }));
-
-async function writeFile(folder: FileSystemDirectoryHandle, name: string, data: Blob | string): Promise<void> {
-  const writable = await (await folder.getFileHandle(name, { create: true })).createWritable();
-  await writable.write(data);
-  await writable.close();
-}
-
 export async function saveVoiceFiles(id: CustomVoiceId, onnx: Blob, config: PiperConfig): Promise<void> {
-  const folder = await dir();
   // Primero la configuración y luego el modelo: si falla a mitad, `deleteVoiceFiles` limpia los restos.
-  await writeFile(folder, `${id}.json`, JSON.stringify(config));
-  await writeFile(folder, `${id}.onnx`, onnx);
+  await writeOpfsFile(DIR_NAME, `${id}.json`, JSON.stringify(config));
+  await writeOpfsFile(DIR_NAME, `${id}.onnx`, onnx);
 }
 
 export async function readVoiceFiles(id: CustomVoiceId): Promise<{ onnx: Uint8Array; config: PiperConfig }> {
-  const folder = await dir();
+  const folder = await opfsDir(DIR_NAME);
   const read = async (name: string) => (await folder.getFileHandle(name)).getFile();
   try {
     const [onnx, config] = await Promise.all([read(`${id}.onnx`), read(`${id}.json`)]);
@@ -40,7 +32,7 @@ export async function readVoiceFiles(id: CustomVoiceId): Promise<{ onnx: Uint8Ar
 }
 
 export async function deleteVoiceFiles(id: CustomVoiceId): Promise<void> {
-  const folder = await dir();
+  const folder = await opfsDir(DIR_NAME);
   // Puede que alguno no exista (subida a medias): no es un error.
   await Promise.all([`${id}.onnx`, `${id}.json`].map((name) => folder.removeEntry(name).catch(() => {})));
 }
