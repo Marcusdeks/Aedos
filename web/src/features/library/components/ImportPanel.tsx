@@ -1,5 +1,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type DragEvent } from "react";
+import { UploadIcon } from "@/components/icons";
+import { ProgressBar } from "@/components/ProgressBar";
+import { ERROR_BOX, OPTION_CARD } from "@/components/ui";
+import { errorMessage } from "@/lib/errors";
 import { importPdf, importText } from "../lib/import";
 import { SAMPLE } from "../lib/sample";
 import { PasteTextDialog } from "./PasteTextDialog";
@@ -31,7 +35,7 @@ export function ImportPanel() {
       const id = await task((done, total) => setState({ status: "working", done, total }));
       router.push(`/libro/${id}`);
     } catch (err) {
-      setState({ status: "error", message: err instanceof Error ? err.message : String(err) });
+      setState({ status: "error", message: errorMessage(err) });
     }
   };
 
@@ -75,7 +79,7 @@ export function ImportPanel() {
           <ImportProgress done={state.done} total={state.total} />
         ) : (
           <>
-            <span className="from-brand-2 to-brand-3 shadow-brand-2/30 grid size-14 place-items-center rounded-2xl bg-linear-to-br shadow-lg transition group-hover:-translate-y-1 group-hover:rotate-3">
+            <span className="from-brand-2 to-brand-3 shadow-brand-2/30 grid size-14 place-items-center rounded-2xl bg-linear-to-br text-white shadow-lg transition group-hover:-translate-y-1 group-hover:rotate-3">
               <UploadIcon />
             </span>
             <span className="text-lg font-semibold">Arrastra un PDF aquí</span>
@@ -102,7 +106,7 @@ export function ImportPanel() {
           type="button"
           disabled={working}
           onClick={() => void run(() => importText(SAMPLE.text, SAMPLE.title))}
-          className="hover:border-brand-3/40 flex flex-1 flex-col items-start justify-center gap-1 rounded-3xl border border-white/10 bg-white/[0.03] p-6 text-left transition hover:bg-white/[0.06] disabled:opacity-50"
+          className={`hover:border-brand-3/40 ${OPTION_CARD}`}
         >
           <span className="font-semibold">Probar con un ejemplo</span>
           <span className="text-sm text-stone-400">El comienzo del Quijote, para escucharlo en segundos.</span>
@@ -110,10 +114,7 @@ export function ImportPanel() {
       </div>
 
       {state.status === "error" && (
-        <p
-          role="alert"
-          className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200 lg:col-span-3"
-        >
+        <p role="alert" className={`lg:col-span-3 ${ERROR_BOX}`}>
           {state.message}
         </p>
       )}
@@ -122,16 +123,14 @@ export function ImportPanel() {
 }
 
 function ImportProgress({ done, total }: { done: number; total: number }) {
-  const percent = total > 0 ? (done / total) * 100 : 0;
   return (
     <div className="flex w-full max-w-sm flex-col gap-3" aria-live="polite">
       <span className="font-semibold">{total > 0 ? "Extrayendo el texto…" : "Preparando…"}</span>
-      <div className="h-2 overflow-hidden rounded-full bg-white/10">
-        <div
-          className="from-brand-1 via-brand-2 to-brand-3 h-full rounded-full bg-linear-to-r transition-[width]"
-          style={{ width: `${percent}%` }}
-        />
-      </div>
+      <ProgressBar
+        value={total > 0 ? done / total : 0}
+        label="Progreso de la importación"
+        className="h-2 rounded-full bg-white/10"
+      />
       {total > 0 && (
         <span className="text-sm text-stone-400 tabular-nums">
           Página {done} de {total}
@@ -140,18 +139,3 @@ function ImportProgress({ done, total }: { done: number; total: number }) {
     </div>
   );
 }
-
-const UploadIcon = () => (
-  <svg
-    viewBox="0 0 24 24"
-    className="size-7"
-    fill="none"
-    stroke="white"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden
-  >
-    <path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-  </svg>
-);

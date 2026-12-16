@@ -1,38 +1,26 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useAsync } from "@/hooks/useAsync";
 import { deleteBook, listBooks, type Book } from "../lib/db";
+
+/** Clave fija de `useAsync`: la biblioteca es una sola. */
+const LIBRARY = "library";
 
 /**
  * Lista de libros guardados y la acción de borrar.
  * `books === null` significa "cargando" (distinto de "biblioteca vacía", que es `[]`).
  */
-export function useLibrary() {
-  const [books, setBooks] = useState<Book[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    // Mismo patrón que en el reproductor: si el componente se desmonta antes de
-    // que responda IndexedDB, ignoramos la respuesta.
-    let cancelled = false;
-    listBooks().then(
-      (list) => {
-        if (!cancelled) setBooks(list);
-      },
-      () => {
-        if (cancelled) return;
-        setBooks([]);
-        setError("No se pudo abrir la biblioteca. ¿Estás en modo incógnito?");
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+export function useLibrary(): { books: Book[] | null; error: string | null; remove: (id: string) => Promise<void> } {
+  const library = useAsync(LIBRARY, listBooks);
+  // Los borrados se quitan de la lista en memoria, sin volver a leer toda la base de datos.
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
 
   const remove = async (id: string) => {
     await deleteBook(id);
-    // Actualizamos la lista en memoria en vez de volver a leer toda la base de datos.
-    setBooks((list) => list?.filter((b) => b.id !== id) ?? null);
+    setRemoved((prev) => new Set(prev).add(id));
   };
 
-  return { books, error, remove };
+  if (library.status === "loading") return { books: null, error: null, remove };
+  if (library.status === "error")
+    return { books: [], error: "No se pudo abrir la biblioteca. ¿Estás en modo incógnito?", remove };
+  return { books: library.value.filter((book) => !removed.has(book.id)), error: null, remove };
 }

@@ -1,31 +1,19 @@
+import { moveOpfsFile, readOpfsFile, writeOpfsFile } from "@/lib/opfs";
+
 /**
- * Caché de ficheros en OPFS (Origin Private File System).
+ * Caché de descargas en OPFS (ver src/lib/opfs): los modelos de voz se bajan
+ * de internet UNA vez y después se leen del disco, también sin conexión.
  *
  * POR QUÉ EXISTE: Transformers.js guarda el modelo (262 MB) con la Cache API
  * del navegador. En Brave esa API está rota: cualquier `cache.put()` falla con
  * "Entry already exists", así que el modelo se volvía a descargar EN CADA
- * VISITA (medido: 95-126 s cada vez). OPFS es otro almacenamiento del navegador,
- * un pequeño sistema de ficheros privado de cada web, y en Brave sí funciona
- * (es el mismo que usa la librería de Piper para sus voces).
+ * VISITA (medido: 95-126 s cada vez). En OPFS sí funciona.
  *
  * Implementa los dos métodos de la Cache API que pide Transformers.js
  * (`match` y `put`), así que la librería la usa sin saber qué hay debajo.
  */
 
-import { opfsDir, writeOpfsFile } from "./opfs-write";
-
 const DIR_NAME = "aedos-models";
-
-/** `move()` (renombrar) existe en los navegadores con OPFS, pero aún no está en los tipos de TypeScript. */
-type MovableFileHandle = FileSystemFileHandle & { move(newName: string): Promise<void> };
-
-let dirPromise: Promise<FileSystemDirectoryHandle> | null = null;
-
-/** Carpeta de la caché dentro de OPFS (se pide una vez y se reutiliza). */
-function dir(): Promise<FileSystemDirectoryHandle> {
-  dirPromise ??= opfsDir(DIR_NAME);
-  return dirPromise;
-}
 
 /**
  * Las claves son URLs ("https://huggingface.co/.../model.onnx"), con barras y
@@ -37,7 +25,7 @@ export const opfsCache = {
   /** Devuelve el fichero guardado como un `Response`, o `undefined` si no está. */
   async match(key: string): Promise<Response | undefined> {
     try {
-      const file = await (await (await dir()).getFileHandle(fileName(key))).getFile();
+      const file = await readOpfsFile(DIR_NAME, fileName(key));
       // El tamaño en la cabecera permite a la librería mostrar el progreso.
       return new Response(file, { headers: { "content-length": String(file.size) } });
     } catch {
@@ -47,15 +35,14 @@ export const opfsCache = {
 
   /**
    * Guarda una respuesta. Se escribe primero en un fichero temporal y se
-   * renombra al final: si se cierra la pestaña a mitad de los 262 MB, no queda
-   * un fichero a medias que luego se leería como si fuera el modelo bueno.
+   * renombra al final (ESCRITURA ATÓMICA): si se cierra la pestaña a mitad de
+   * los 262 MB, no queda un fichero a medias que luego se leería como si fuera
+   * el modelo bueno. El cuerpo se escribe en trozos, a medida que llega.
    */
   async put(key: string, response: Response): Promise<void> {
     const name = fileName(key);
-    // El cuerpo se escribe en trozos, a medida que llega: no hace falta tenerlo entero en memoria.
     await writeOpfsFile(DIR_NAME, `${name}.part`, response.body ?? "");
-    const tmp = await (await dir()).getFileHandle(`${name}.part`);
-    await (tmp as MovableFileHandle).move(name);
+    await moveOpfsFile(DIR_NAME, `${name}.part`, name);
   },
 };
 

@@ -1,4 +1,6 @@
-import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import { openDB, type DBSchema } from "idb";
+import { retryable } from "@/lib/retryable";
+import { persistStorage } from "@/lib/storage";
 
 /**
  * Almacenamiento local de la biblioteca con IndexedDB.
@@ -51,15 +53,14 @@ interface AedosDB extends DBSchema {
   files: { key: string; value: Blob };
 }
 
-let dbPromise: Promise<IDBPDatabase<AedosDB>> | null = null;
-
 /**
- * Abre la base de datos una sola vez (las demás llamadas reutilizan la promesa).
+ * Abre la base de datos una sola vez (las demás llamadas reutilizan la promesa;
+ * si falla, el siguiente intento lo vuelve a probar).
  * Es perezoso a propósito: IndexedDB solo existe en el navegador, así que no
  * podemos abrirla al importar el módulo (en el servidor no hay `indexedDB`).
  */
-function db() {
-  dbPromise ??= openDB<AedosDB>("aedos", 2, {
+const db = retryable(() =>
+  openDB<AedosDB>("aedos", 2, {
     // `upgrade` se ejecuta al crear la base o al subir la versión: es el sitio
     // de las "MIGRACIONES". `oldVersion` dice de qué versión viene el usuario
     // (0 = no tenía base) y se aplican solo los pasos que le faltan, en orden.
@@ -72,9 +73,8 @@ function db() {
       // tienen; se completa si el usuario vuelve a subir el mismo PDF.
       if (oldVersion < 2) database.createObjectStore("files");
     },
-  });
-  return dbPromise;
-}
+  }),
+);
 
 /** Libros ordenados del último leído al más antiguo. */
 export async function listBooks(): Promise<Book[]> {
@@ -115,9 +115,7 @@ export async function saveBook(book: Book, pages: string[], file?: Blob): Promis
     file && tx.objectStore("files").put(file, book.id),
     tx.done,
   ]);
-  // Pide al navegador que no borre estos datos si se queda sin espacio
-  // (por defecto el almacenamiento es "best effort" y se puede vaciar).
-  void navigator.storage?.persist?.();
+  persistStorage();
 }
 
 /** Guarda por dónde va el lector. Se llama en cada frase: es una escritura pequeña y rápida. */

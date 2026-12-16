@@ -35,6 +35,9 @@ export type Voice = VoiceModel & {
   gender: "female" | "male";
 };
 
+/** Cómo se muestra el género de una voz. */
+export const GENDER_LABEL: Record<Voice["gender"], string> = { female: "Mujer", male: "Hombre" };
+
 /**
  * Atajo para las voces de Azure: todas siguen el patrón "es-ES-<Nombre>Neural"
  * (o "...MultilingualNeural", voces que además saben leer otros idiomas).

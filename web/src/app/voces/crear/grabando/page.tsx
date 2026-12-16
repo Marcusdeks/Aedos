@@ -49,17 +49,7 @@ export default function RecordGuidePage() {
         </p>
       </Step>
 
-      <CreatorSteps
-        method="grabaciones"
-        dataStep={
-          <Step title="Paso 3A: sube las grabaciones">
-            <p>
-              Pulsa ▶ en el paso <Ui>3A</Ui>, luego <Ui>Elegir archivos</Ui> y elige <code>aedos-grabaciones.zip</code>.
-              (El paso 3B es del otro método: sáltatelo.)
-            </p>
-          </Step>
-        }
-      />
+      <CreatorSteps method="grabaciones" file={<code>aedos-grabaciones.zip</code>} />
     </GuidePage>
   );
 }

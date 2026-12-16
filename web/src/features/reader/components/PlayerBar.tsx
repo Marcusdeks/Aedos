@@ -1,15 +1,27 @@
 import { Equalizer } from "@/components/Equalizer";
+import { PauseIcon, PlayIcon, StopIcon } from "@/components/icons";
+import { ProgressBar } from "@/components/ProgressBar";
+import { FIELD, ICON_BUTTON } from "@/components/ui";
 import { useCustomVoices } from "../hooks/useCustomVoices";
 import type { TtsPlayer } from "../hooks/useTtsPlayer";
 import { RATE_RANGE, VOLUME_RANGE } from "../lib/preferences";
-import { getVoice, SOURCE_LABEL, sourceOf, VOICES, type Voice, type VoiceId, type VoiceSource } from "../lib/voices";
+import {
+  GENDER_LABEL,
+  getVoice,
+  SOURCE_LABEL,
+  sourceOf,
+  VOICES,
+  type Voice,
+  type VoiceId,
+  type VoiceSource,
+} from "../lib/voices";
 import { AzureSettings } from "./AzureSettings";
 
 const SOURCES = Object.keys(SOURCE_LABEL) as VoiceSource[];
 
 // Ancho fijo: si no, cada <select> mide lo que su opción más larga y empuja
 // velocidad y volumen a otra fila.
-const SELECT_CLASS = "w-40 min-w-0 rounded-xl border border-white/10 bg-stone-900 px-3 py-2";
+const SELECT_CLASS = `w-40 min-w-0 ${FIELD}`;
 
 /**
  * Aviso bajo los controles para las voces en la nube: el usuario tiene que
@@ -43,17 +55,7 @@ export function PlayerBar({ player, progress }: Props) {
     // `sticky bottom-3`: la barra se queda pegada abajo al hacer scroll, al
     // alcance del pulgar, como en cualquier reproductor.
     <div className="sticky bottom-3 z-20 overflow-hidden rounded-3xl border border-white/10 bg-stone-900/75 shadow-2xl shadow-black/50 backdrop-blur-xl">
-      <div
-        role="progressbar"
-        aria-label="Progreso del libro"
-        aria-valuenow={Math.round(progress * 100)}
-        className="h-1 bg-white/5"
-      >
-        <div
-          className="from-brand-1 via-brand-2 to-brand-3 h-full bg-linear-to-r transition-[width] duration-700"
-          style={{ width: `${progress * 100}%` }}
-        />
-      </div>
+      <ProgressBar value={progress} label="Progreso del libro" className="h-1 bg-white/5" />
 
       {/*
         Dos filas con flex-wrap:
@@ -74,7 +76,11 @@ export function PlayerBar({ player, progress }: Props) {
         >
           {/* Onda que "late" mientras suena: refuerza visualmente el estado. */}
           {isPlaying && <span aria-hidden className="bg-brand-2/30 absolute inset-0 animate-ping rounded-full" />}
-          {isPlaying ? <PauseIcon /> : <PlayIcon />}
+          {isPlaying ? (
+            <PauseIcon className="relative size-6" />
+          ) : (
+            <PlayIcon className="relative size-6 translate-x-0.5" />
+          )}
         </button>
 
         <button
@@ -82,7 +88,7 @@ export function PlayerBar({ player, progress }: Props) {
           onClick={stop}
           disabled={status === "stopped"}
           aria-label="Detener"
-          className="grid size-10 place-items-center rounded-full text-stone-300 transition hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent"
+          className={`size-10 ${ICON_BUTTON}`}
         >
           <StopIcon />
         </button>
@@ -183,7 +189,7 @@ function RangeControl({ label, range, value, onChange, format }: RangeControlPro
 }
 
 /** "Dora · Mujer", "DaveFX · Hombre"... */
-const voiceLabel = ({ name, gender }: Voice) => `${name} · ${gender === "female" ? "Mujer" : "Hombre"}`;
+const voiceLabel = ({ name, gender }: Voice) => `${name} · ${GENDER_LABEL[gender]}`;
 
 function StatusText({ player }: { player: TtsPlayer }) {
   const { error, download, buffering, status, index, segments } = player;
@@ -212,22 +218,3 @@ function formatProgress(loaded: number, total: number): string {
   const mb = (bytes: number) => (bytes / 1_048_576).toFixed(1);
   return total > 0 ? `${Math.round((loaded / total) * 100)} % de ${mb(total)} MB` : `${mb(loaded)} MB`;
 }
-
-// Iconos SVG inline: sin dependencias y heredan el color del texto (currentColor).
-// `aria-hidden` porque el botón ya tiene su `aria-label`.
-const PlayIcon = () => (
-  <svg viewBox="0 0 24 24" className="relative size-6 translate-x-0.5" fill="currentColor" aria-hidden>
-    <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z" />
-  </svg>
-);
-const PauseIcon = () => (
-  <svg viewBox="0 0 24 24" className="relative size-6" fill="currentColor" aria-hidden>
-    <rect x="6" y="5" width="4" height="14" rx="1" />
-    <rect x="14" y="5" width="4" height="14" rx="1" />
-  </svg>
-);
-const StopIcon = () => (
-  <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden>
-    <rect x="6" y="6" width="12" height="12" rx="2" />
-  </svg>
-);

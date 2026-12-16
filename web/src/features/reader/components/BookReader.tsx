@@ -1,11 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { getBook, type Book } from "@/features/library/lib/db";
+import { getBook } from "@/features/library/lib/db";
+import { useAsync } from "@/hooks/useAsync";
 import { BookPlayer } from "./BookPlayer";
-
-type LoadState = { status: "loading" } | { status: "missing" } | { status: "ready"; book: Book; pages: string[] };
 
 /**
  * Carga un libro de IndexedDB y, cuando está listo, monta el lector.
@@ -16,40 +14,26 @@ type LoadState = { status: "loading" } | { status: "missing" } | { status: "read
  * frase) directamente con la posición guardada.
  */
 export function BookReader({ id }: { id: string }) {
-  const [state, setState] = useState<LoadState>({ status: "loading" });
-
-  useEffect(() => {
-    let cancelled = false;
-    getBook(id).then(
-      (found) => {
-        if (!cancelled) setState(found ? { status: "ready", ...found } : { status: "missing" });
-      },
-      () => {
-        if (!cancelled) setState({ status: "missing" });
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
+  const state = useAsync(id, () => getBook(id));
 
   if (state.status === "loading") return <ReaderSkeleton />;
+  // Un error al leer la base de datos se trata como "no está": para el usuario es lo mismo.
+  if (state.status === "error" || !state.value) return <MissingBook />;
+  return <BookPlayer book={state.value.book} pages={state.value.pages} />;
+}
 
-  if (state.status === "missing") {
-    return (
-      <div className="mx-auto mt-16 flex max-w-3xl flex-col items-center gap-4 text-center">
-        <p className="text-xl font-semibold">Este libro no está en tu biblioteca</p>
-        <p className="text-stone-400">
-          Los libros se guardan en este navegador. Quizá lo borraste o lo subiste en otro dispositivo.
-        </p>
-        <Link href="/" className="rounded-full bg-white/10 px-5 py-2.5 transition hover:bg-white/15">
-          Volver a la biblioteca
-        </Link>
-      </div>
-    );
-  }
-
-  return <BookPlayer book={state.book} pages={state.pages} />;
+function MissingBook() {
+  return (
+    <div className="mx-auto mt-16 flex max-w-3xl flex-col items-center gap-4 text-center">
+      <p className="text-xl font-semibold">Este libro no está en tu biblioteca</p>
+      <p className="text-stone-400">
+        Los libros se guardan en este navegador. Quizá lo borraste o lo subiste en otro dispositivo.
+      </p>
+      <Link href="/" className="rounded-full bg-white/10 px-5 py-2.5 transition hover:bg-white/15">
+        Volver a la biblioteca
+      </Link>
+    </div>
+  );
 }
 
 export function ReaderSkeleton() {

@@ -1,4 +1,4 @@
-import { encodeWav } from "@/features/reader/engine/wav";
+import { encodeWav } from "@/lib/wav";
 
 /** La frecuencia de las voces "medium" de Piper: las grabaciones se guardan ya así. */
 export const PIPER_SAMPLE_RATE = 22050;

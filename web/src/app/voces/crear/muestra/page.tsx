@@ -35,24 +35,14 @@ export default function ShortSampleGuidePage() {
         </ul>
       </Step>
 
-      <CreatorSteps
-        method="muestra"
-        dataStep={
-          <Step title="Paso 3B: la voz aprende a leer">
-            <p>
-              Sáltate el paso 3A (es del otro método). Pulsa ▶ en el paso <Ui>3B</Ui>, luego <Ui>Elegir archivos</Ui> y
-              elige la grabación.
-            </p>
-            <p>
-              Se leen 600 frases imitando esa voz. Tarda un buen rato [tiempo exacto a confirmar]. Si se desconecta,
-              repite los pasos 1, 2 y 3B: sigue donde iba.
-            </p>
-            <p className="text-sm text-amber-100/60">
-              Las frases llevan una marca de agua inaudible que permite saber que son sintéticas.
-            </p>
-          </Step>
-        }
-      />
+      <CreatorSteps method="muestra" file="la grabación corta">
+        <p>
+          Después se leen 600 frases imitando esa voz, antes de crearla. Tarda un buen rato [tiempo exacto a confirmar].
+        </p>
+        <p className="text-sm text-amber-100/60">
+          Las frases llevan una marca de agua inaudible que permite saber que son sintéticas.
+        </p>
+      </CreatorSteps>
     </GuidePage>
   );
 }

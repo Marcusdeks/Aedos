@@ -1,5 +1,7 @@
 import type { FormEvent, ReactNode } from "react";
 import type { Chapter } from "@/features/library/lib/db";
+import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
+import { FIELD, ICON_BUTTON } from "@/components/ui";
 
 interface Props {
   /** Página actual (base 0). En pantalla se muestra +1: las personas cuentan desde 1. */
@@ -26,7 +28,7 @@ export function PageNav({ page, pageCount, chapters, onChange }: Props) {
       className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-2 backdrop-blur"
     >
       <NavButton label="Página anterior" disabled={page === 0} onClick={() => onChange(page - 1)}>
-        <path d="m15 18-6-6 6-6" />
+        <ChevronLeftIcon />
       </NavButton>
 
       {/*
@@ -46,14 +48,14 @@ export function PageNav({ page, pageCount, chapters, onChange }: Props) {
             defaultValue={page + 1}
             // Al salir del campo también se aplica (además de con Enter).
             onBlur={(e) => e.currentTarget.form?.requestSubmit()}
-            className="focus:border-brand-2 w-16 rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-center tabular-nums outline-none"
+            className={`w-16 px-2 py-1.5 text-center tabular-nums ${FIELD}`}
           />
         </label>
         <span className="tabular-nums">de {pageCount}</span>
       </form>
 
       <NavButton label="Página siguiente" disabled={page === pageCount - 1} onClick={() => onChange(page + 1)}>
-        <path d="m9 18 6-6-6-6" />
+        <ChevronRightIcon />
       </NavButton>
 
       {chapters.length > 0 && (
@@ -61,7 +63,7 @@ export function PageNav({ page, pageCount, chapters, onChange }: Props) {
           value={chapterIndex}
           onChange={(e) => onChange(chapters[Number(e.target.value)].page)}
           aria-label="Capítulo"
-          className="w-full min-w-0 rounded-lg border border-white/10 bg-stone-900 px-3 py-2 text-sm sm:ml-auto sm:w-64"
+          className={`w-full min-w-0 text-sm sm:ml-auto sm:w-64 ${FIELD}`}
         >
           {/* Antes del primer capítulo (portada, prólogo...) no hay ninguno seleccionado. */}
           {chapterIndex === -1 && <option value={-1}>Capítulos…</option>}
@@ -76,37 +78,18 @@ export function PageNav({ page, pageCount, chapters, onChange }: Props) {
   );
 }
 
-function NavButton({
-  label,
-  disabled,
-  onClick,
-  children,
-}: {
+interface NavButtonProps {
   label: string;
   disabled: boolean;
   onClick: () => void;
   children: ReactNode;
-}) {
+}
+
+/** Botón de página anterior/siguiente: solo un icono, con su nombre para lectores de pantalla. */
+function NavButton({ label, disabled, onClick, children }: NavButtonProps) {
   return (
-    <button
-      type="button"
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="grid size-9 place-items-center rounded-full text-stone-300 transition hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent"
-    >
-      <svg
-        viewBox="0 0 24 24"
-        className="size-5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-      >
-        {children}
-      </svg>
+    <button type="button" aria-label={label} disabled={disabled} onClick={onClick} className={`size-9 ${ICON_BUTTON}`}>
+      {children}
     </button>
   );
 }

@@ -3,11 +3,23 @@
 Este apartado sirve para **crear una voz nueva** para Aedos.
 
 **Para usuarios de Aedos:** el camino fácil son las guías de la web
-(**Mis voces**) y el cuaderno de Google Colab
-[`Aedos_crear_voz.ipynb`](Aedos_crear_voz.ipynb). Funcionan gratis, sin
-instalar nada, y aceptan dos métodos:
+(**Mis voces**) y el cuaderno [`Aedos_crear_voz.ipynb`](Aedos_crear_voz.ipynb).
+Funciona gratis, sin instalar nada, en **Google Colab** o en **Kaggle** (el
+mismo cuaderno detecta dónde está), y acepta dos métodos:
 - **`grabaciones`:** el `.zip` del Estudio de grabación de la web (300 frases leídas por ti).
-- **`muestra`:** 10-30 segundos de audio; los pasos 1 y 2 de abajo se hacen en Colab (con Chatterbox).
+- **`muestra`:** 10-30 segundos de audio; los pasos 1 y 2 de abajo se hacen allí (con Chatterbox).
+
+| | Google Colab | Kaggle |
+|---|---|---|
+| Abrir | [Colab](https://colab.research.google.com/github/Marcusdeks/Aedos/blob/main/voice-lab/Aedos_crear_voz.ipynb) | [Kaggle](https://www.kaggle.com/kernels/welcome?src=https://github.com/Marcusdeks/Aedos/blob/main/voice-lab/Aedos_crear_voz.ipynb) |
+| Datos de entrada | Se eligen al ejecutar el paso 3 | *Add Input → Upload* antes de ejecutar |
+| Ejecución | *Ejecutar todas*, con la pestaña abierta | *Save & Run All*, en segundo plano |
+| Dónde se guarda | Google Drive, carpeta `Aedos/<nombre>` | Pestaña *Output* de cada versión |
+| Continuar una voz a medias | *Ejecutar todas* otra vez | *Add Input → Notebook Output* y *Save & Run All* |
+
+[a confirmar en la primera prueba en Kaggle: el enlace de importación desde
+GitHub, que Kaggle descomprime los `.zip` subidos (el cuaderno acepta las dos
+formas), y que el resultado de una ejecución que llega a `HORAS` se guarda.]
 
 El cuaderno termina descargando **un único fichero `.aedosvoz`** (un .zip sin
 comprimir con `aedos-voz.json`, `voz.onnx` y `voz.onnx.json`), que se guarda en
@@ -105,9 +117,10 @@ no sirve: se cambia la muestra y se repite.
 ## Paso 3 · Entrenar Piper
 
 Se hace con el cuaderno [`Aedos_crear_voz.ipynb`](Aedos_crear_voz.ipynb), en
-Google Colab, porque el entrenamiento necesita una tarjeta gráfica NVIDIA y
-Linux. Se sube la carpeta `dataset/` comprimida en .zip (paso 3A del
-cuaderno) o se genera allí mismo (paso 3B).
+Google Colab o Kaggle, porque el entrenamiento necesita una tarjeta gráfica
+NVIDIA y Linux. El paso 3 del cuaderno prepara el dataset según el método:
+extrae el `.zip` del Estudio (solo `metadata.csv` y `wavs/NNNN.wav`) o lo
+genera allí mismo con Chatterbox.
 
 El cuaderno parte de la voz `es_ES-davefx-medium` (checkpoint oficial en
 `rhasspy/piper-checkpoints`) y la ajusta con el dataset usando
@@ -122,9 +135,16 @@ Decisiones, según la guía oficial de entrenamiento:
   (entrenado con la versión original de Piper) falla.
 - **2000 épocas**, la receta oficial para menos de 5 horas de audio. El ritmo
   de aprendizaje se calcula a partir de ese número: no se cambia a mitad.
-- **Se entrena en el disco de Colab** y solo se copia a Drive el último punto
-  de guardado, cada 15 minutos: cada checkpoint pesa ~850 MB y el entrenador
-  guarda 11, que llenarían los 15 GB gratuitos de Drive.
+- **Se entrena en el disco temporal** (`/tmp/aedos`) y solo se copia el
+  último punto de guardado, cada 15 minutos, a Drive (Colab) o a la salida
+  (Kaggle): cada checkpoint pesa ~850 MB y el entrenador guarda 11, que
+  llenarían los 15 GB gratuitos de Drive.
+- **`HORAS` por sesión** (10 por defecto): el entrenamiento se lanza con
+  `timeout --signal=INT`, que al llegar al límite le manda un Ctrl+C y se para
+  de forma ordenada. Lo hecho queda guardado y el paso 6 crea igualmente una
+  voz de prueba; la siguiente sesión continúa desde ahí.
+- **Una sola GPU** (`--trainer.devices 1`): Kaggle ofrece dos T4, y repartir el
+  entrenamiento entre las dos complica el proceso sin necesidad.
 - **Versiones fijas:** piper1-gpl 1.9.1 por commit, y el checkpoint de davefx
   por commit y con su SHA-256 comprobado. Se carga con pickle, que puede
   ejecutar código: no se usa un fichero que no sea exactamente el revisado.

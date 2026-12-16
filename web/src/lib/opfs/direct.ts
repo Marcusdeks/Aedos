@@ -1,8 +1,8 @@
 /**
  * Escritura DIRECTA de ficheros en OPFS (el disco privado de cada web), sin
- * crear nunca Workers. Es la mitad de opfs-write.ts, separada a propósito: el
+ * crear nunca Workers. Es la mitad de index.ts, separada a propósito: el
  * Worker de escritura importa este fichero y no el otro. Si importara
- * opfs-write.ts, que crea ese mismo Worker, el empaquetador intentaría incluir
+ * index.ts, que crea ese mismo Worker, el empaquetador intentaría incluir
  * el Worker dentro de sí mismo sin fin y la compilación se quedaría colgada.
  *
  * Hay dos formas de escribir un fichero de OPFS:

@@ -13,7 +13,7 @@ Lector de libros y textos con voces neuronales naturales, gratuito y privado. Su
 - 🗣️ 27 voces de España, de mujer y de hombre:
   - **En tu equipo**: 2 de Supertonic 2 (las más naturales) y 5 más ligeras de Piper.
   - **En la nube** (avisando de que el texto se envía a Microsoft): 2 de Microsoft Edge (solo en ese navegador) y 18 de Azure AI Speech con la clave del propio usuario.
-- 🎙️ **Mis voces**: conserva la voz de un familiar o amigo (o la tuya) y escucha tus libros con ella. Se queda solo en el dispositivo y se comparte como **un único fichero `.aedosvoz`** (AirDrop, WhatsApp, pendrive…). Dos guías paso a paso, con un cuaderno gratuito de Google Colab:
+- 🎙️ **Mis voces**: conserva la voz de un familiar o amigo (o la tuya) y escucha tus libros con ella. Se queda solo en el dispositivo y se comparte como **un único fichero `.aedosvoz`** (AirDrop, WhatsApp, pendrive…). Dos guías paso a paso, con un cuaderno gratuito que funciona en Google Colab o en Kaggle:
   - **Grabando su voz**: 300 frases leídas en el Estudio de grabación de la propia web.
   - **Con una grabación corta**: bastan 10-30 segundos de audio (Chatterbox genera el resto).
 - 🚀 Usa la tarjeta gráfica (WebGPU) cuando está disponible, o todos los núcleos de la CPU si no.
@@ -40,7 +40,9 @@ Lector de libros y textos con voces neuronales naturales, gratuito y privado. Su
 ```
 web/src/
 ├── app/                   Rutas: biblioteca (/), lector (/libro/[id]) y Mis voces (/voces)
-├── components/            Piezas visuales compartidas
+├── components/            Piezas visuales compartidas: iconos, estilos, ventana modal, barra de progreso
+├── hooks/                 Hooks compartidos (useAsync: cargar datos sin condiciones de carrera)
+├── lib/                   Utilidades compartidas: OPFS (también en Safari antiguo), WAV, errores, reintentos
 └── features/
     ├── library/           Importar PDF/texto, guardar libros y progreso (IndexedDB)
     ├── my-voices/         Subir voces propias, Estudio de grabación y guías para crearlas
@@ -51,7 +53,7 @@ web/src/
         └── components/    Lector, navegación por páginas y barra de reproducción
 ```
 
-`voice-lab/` es un apartado aparte, en Python, para CREAR voces: el cuaderno de Google Colab que usan las guías y los scripts que lo componen (Chatterbox genera las frases con la voz clonada; Piper se reentrena con ellas). Ver su [README](voice-lab/README.md).
+`voice-lab/` es un apartado aparte, en Python, para CREAR voces: el cuaderno (Google Colab o Kaggle) que usan las guías y los scripts que lo componen (Chatterbox genera las frases con la voz clonada; Piper se reentrena con ellas). Ver su [README](voice-lab/README.md).
 
 El reproductor depende de una interfaz (`TtsEngine`), no de una implementación concreta. La web usa modelos en WebAssembly/WebGPU (un Worker por modelo, creado solo cuando se usa) y la app de escritorio usará Piper nativo desde Go, **reutilizando la misma lógica de reproducción**.
 
@@ -89,7 +91,7 @@ En cada push, [GitHub Actions](.github/workflows/ci.yml) comprueba formato, tipo
 
 - [x] Importar PDF y leer libros completos
 - [x] Guardar el punto de lectura (página / frase)
-- [x] Voces propias (creadas con Google Colab)
+- [x] Voces propias (creadas con Google Colab o Kaggle)
 - [ ] Importar EPUB
 - [ ] App de escritorio (Go + Wails) con biblioteca en una carpeta local
 - [ ] Cuentas de usuario y sincronización

@@ -1,3 +1,4 @@
+import { errorMessage } from "@/lib/errors";
 import type { DownloadProgress, LocalVoiceModel } from "../lib/engine";
 
 /**
@@ -11,7 +12,7 @@ import type { DownloadProgress, LocalVoiceModel } from "../lib/engine";
  * las siguientes, que se preparan por adelantado).
  *
  * Es GENÉRICO (`<V>`): cada Worker declara qué tipo de voz recibe. El de Piper
- * usa `WorkerMessage<PiperVoiceModel>` y TypeScript sabe que trae `model` y `speaker`.
+ * usa `PiperVoiceModel` y TypeScript sabe que trae `model` y `speaker`.
  */
 export type WorkerMessage<V extends LocalVoiceModel = LocalVoiceModel> =
   | { type: "synthesize"; id: number; text: string; voice: V }
@@ -27,11 +28,33 @@ export type WorkerResponse =
   | { id: number; type: "done"; audio: Blob }
   | { id: number; type: "error"; message: string };
 
+/** Lo único que aporta cada Worker: cómo se genera el audio de UNA frase. */
+export type Synthesizer<V extends LocalVoiceModel> = (
+  text: string,
+  voice: V,
+  onProgress: (progress: DownloadProgress) => void,
+) => Promise<Blob>;
+
 /**
- * Cola de ejecución compartida por los Workers: cada petición espera a que
- * termine la anterior. Encadenar promesas es la forma más simple de serializar
- * trabajo asíncrono sin librerías. Evita, por ejemplo, cargar el mismo modelo
- * dos veces si llegan dos peticiones seguidas.
+ * Pone en marcha un Worker de voz: escucha los mensajes, los pasa por la cola
+ * (ver `createQueue`) y contesta. Así los dos Workers comparten todo menos la
+ * síntesis en sí, en vez de repetir este código.
+ */
+export function serveSynthesis<V extends LocalVoiceModel>(synthesize: Synthesizer<V>): void {
+  const reply = (msg: WorkerResponse) => postMessage(msg);
+  const queue = createQueue(reply);
+  onmessage = ({ data }: MessageEvent<WorkerMessage<V>>) => {
+    if (data.type === "cancel") return queue.cancel(data.id);
+    const { id, text, voice } = data;
+    queue.add(id, () => synthesize(text, voice, (progress) => reply({ id, type: "progress", progress })));
+  };
+}
+
+/**
+ * Cola de ejecución: cada petición espera a que termine la anterior. Encadenar
+ * promesas es la forma más simple de serializar trabajo asíncrono sin
+ * librerías. Evita, por ejemplo, cargar el mismo modelo dos veces si llegan dos
+ * peticiones seguidas.
  *
  * `cancel(id)`: si esa petición aún está esperando turno, se salta. Así un
  * salto de frase no tiene que esperar a que se generen las que ya no se van a
@@ -49,7 +72,7 @@ export function createQueue(reply: (msg: WorkerResponse) => void) {
         try {
           reply({ id, type: "done", audio: await task() });
         } catch (err) {
-          reply({ id, type: "error", message: err instanceof Error ? err.message : String(err) });
+          reply({ id, type: "error", message: errorMessage(err) });
         }
       });
     },

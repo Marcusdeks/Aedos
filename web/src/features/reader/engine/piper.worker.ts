@@ -14,16 +14,17 @@
  *   1. TEXTO → FONEMAS: espeak-ng compilado a WebAssembly (piper_phonemize),
  *      creado UNA vez y reutilizado.
  *   2. FONEMAS → AUDIO: el modelo de la voz con ONNX Runtime.
- *   3. AUDIO → WAV: ver wav.ts.
+ *   3. AUDIO → WAV: ver src/lib/wav.ts.
  */
 import createPiperPhonemize from "@diffusionstudio/piper-wasm/build/piper_phonemize.js";
 import * as ort from "onnxruntime-web/wasm";
+import { retryable } from "@/lib/retryable";
+import { encodeWav } from "@/lib/wav";
 import type { CustomVoiceId, PiperConfig } from "../lib/custom-voices";
 import type { DownloadProgress, PiperVoiceModel } from "../lib/engine";
 import { readVoiceFiles } from "./custom-voice-files";
 import { cachedFetch } from "./opfs-cache";
-import { createQueue, type WorkerMessage, type WorkerResponse } from "./protocol";
-import { encodeWav } from "./wav";
+import { serveSynthesis } from "./protocol";
 
 /** Voces oficiales de Piper: https://huggingface.co/rhasspy/piper-voices */
 const VOICES_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/main";
@@ -39,17 +40,12 @@ ort.env.wasm.wasmPaths = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ort.env
 // y con la propia página).
 ort.env.wasm.numThreads = Math.max(1, Math.floor(navigator.hardwareConcurrency / 2));
 
-const reply = (msg: WorkerResponse) => postMessage(msg);
-const queue = createQueue(reply);
-
 // ── 1. Fonetizador ───────────────────────────────────────────────────────────
 
 /** Lo que imprime piper_phonemize por cada texto (solo los campos que usamos). */
 interface PhonemizeOutput {
   phoneme_ids: number[];
 }
-
-let phonemizer: Promise<(text: string) => Promise<number[]>> | null = null;
 
 /**
  * El fonetizador es un PROGRAMA de línea de comandos compilado a WebAssembly
@@ -59,30 +55,26 @@ let phonemizer: Promise<(text: string) => Promise<number[]>> | null = null;
  * a ejecutar: crearlo cuesta ~300 ms y reutilizarlo ~70 ms por frase.
  * Sus ficheros se guardan en OPFS como el modelo: también funciona sin conexión.
  */
-function getPhonemizer() {
-  phonemizer ??= (async () => {
-    const [wasm, data] = await Promise.all(
-      [".wasm", ".data"].map((ext) => cachedFetch(ESPEAK_URL + ext).then((res) => res.arrayBuffer())),
-    );
-    // Cada llamada deja aquí su `resolve`: la salida estándar es una sola para todas.
-    let onOutput: (line: string) => void = () => {};
-    const espeak = await createPiperPhonemize({
-      noExitRuntime: true,
-      wasmBinary: wasm,
-      getPreloadedPackage: () => data,
-      print: (line: string) => onOutput(line),
-      printErr: () => {}, // avisos de espeak sin importancia
+const getPhonemizer = retryable(async () => {
+  const [wasm, data] = await Promise.all(
+    [".wasm", ".data"].map((ext) => cachedFetch(ESPEAK_URL + ext).then((res) => res.arrayBuffer())),
+  );
+  // Cada llamada deja aquí su `resolve`: la salida estándar es una sola para todas.
+  let onOutput: (line: string) => void = () => {};
+  const espeak = await createPiperPhonemize({
+    noExitRuntime: true,
+    wasmBinary: wasm,
+    getPreloadedPackage: () => data,
+    print: (line: string) => onOutput(line),
+    printErr: () => {}, // avisos de espeak sin importancia
+  });
+  // Seguro llamarlo varias veces seguidas: la cola procesa una frase cada vez.
+  return (text: string) =>
+    new Promise<number[]>((resolve) => {
+      onOutput = (line) => resolve((JSON.parse(line) as PhonemizeOutput).phoneme_ids);
+      espeak.callMain(["-l", "es", "--input", JSON.stringify([{ text }]), "--espeak_data", "/espeak-ng-data"]);
     });
-    // Seguro llamarlo varias veces seguidas: la cola procesa una frase cada vez.
-    return (text: string) =>
-      new Promise<number[]>((resolve) => {
-        onOutput = (line) => resolve((JSON.parse(line) as PhonemizeOutput).phoneme_ids);
-        espeak.callMain(["-l", "es", "--input", JSON.stringify([{ text }]), "--espeak_data", "/espeak-ng-data"]);
-      });
-  })();
-  phonemizer.catch(() => (phonemizer = null)); // si falla la descarga, se reintenta en la siguiente frase
-  return phonemizer;
-}
+});
 
 // ── 2. Modelo de la voz ──────────────────────────────────────────────────────
 
@@ -138,30 +130,30 @@ async function download(model: string, onProgress: (p: DownloadProgress) => void
 /** Lee una respuesta entera avisando de cuántos bytes lleva: la barra de "Cargando voz…". */
 async function readWithProgress(res: Response, onProgress: (p: DownloadProgress) => void): Promise<Uint8Array> {
   const total = Number(res.headers.get("content-length")) || 0;
-  const chunks: Uint8Array[] = [];
+  // Se reserva el bloque entero de una vez si se conoce el tamaño: así no hay
+  // que guardar los trozos y luego copiarlos (el modelo ocuparía el doble).
+  let bytes = new Uint8Array(total);
   let received = 0;
   // Con `getReader()` y no con `for await`: Safari aún no permite recorrer un stream así.
   const reader = res.body!.getReader();
   for (let part = await reader.read(); !part.done; part = await reader.read()) {
-    chunks.push(part.value);
+    if (received + part.value.length > bytes.length) {
+      // Sin Content-Length (o si mentía): crecer al doble, como un array dinámico.
+      const bigger = new Uint8Array(Math.max(bytes.length * 2, received + part.value.length));
+      bigger.set(bytes.subarray(0, received));
+      bytes = bigger;
+    }
+    bytes.set(part.value, received);
     received += part.value.length;
     onProgress({ loaded: received, total });
   }
-  // Unir los trozos en un solo bloque de memoria, que es lo que pide ONNX Runtime.
-  const bytes = new Uint8Array(received);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.length;
-  }
-  return bytes;
+  return bytes.subarray(0, received);
 }
 
 // ── 3. Síntesis ──────────────────────────────────────────────────────────────
 
-async function synthesize(id: number, text: string, voice: PiperVoiceModel): Promise<Blob> {
-  const progress = (p: DownloadProgress) => reply({ id, type: "progress", progress: p });
-  const [{ session, config }, phonemize] = await Promise.all([getModel(voice, progress), getPhonemizer()]);
+serveSynthesis<PiperVoiceModel>(async (text, voice, onProgress) => {
+  const [{ session, config }, phonemize] = await Promise.all([getModel(voice, onProgress), getPhonemizer()]);
   const ids = await phonemize(text);
 
   const { noise_scale, length_scale, noise_w } = config.inference;
@@ -176,9 +168,4 @@ async function synthesize(id: number, text: string, voice: PiperVoiceModel): Pro
 
   const { output } = await session.run(feeds);
   return encodeWav(output.data as Float32Array, config.audio.sample_rate);
-}
-
-onmessage = ({ data }: MessageEvent<WorkerMessage<PiperVoiceModel>>) => {
-  if (data.type === "cancel") queue.cancel(data.id);
-  else queue.add(data.id, () => synthesize(data.id, data.text, data.voice));
-};
+});

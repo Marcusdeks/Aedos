@@ -1,4 +1,4 @@
-import { opfsDir, writeOpfsFile } from "@/features/reader/engine/opfs-write";
+import { listOpfsFiles, readOpfsFile, removeOpfsDir, writeOpfsFile } from "@/lib/opfs";
 import { createZip } from "./zip";
 
 /**
@@ -12,35 +12,27 @@ import { createZip } from "./zip";
 
 const DIR_NAME = "aedos-estudio";
 
-/** `keys()` (recorrer la carpeta) existe en los navegadores con OPFS, pero aún no está en los tipos de TypeScript. */
-type IterableDirectory = FileSystemDirectoryHandle & { keys(): AsyncIterable<string> };
-
 /** "0007.wav" para la frase de índice 6 (las frases se numeran desde 1). */
 export const wavName = (index: number) => `${String(index + 1).padStart(4, "0")}.wav`;
 
 export const saveRecording = (index: number, wav: Blob): Promise<void> => writeOpfsFile(DIR_NAME, wavName(index), wav);
 
-export async function readRecording(index: number): Promise<Blob> {
-  return (await (await opfsDir(DIR_NAME)).getFileHandle(wavName(index))).getFile();
-}
+export const readRecording = (index: number): Promise<Blob> => readOpfsFile(DIR_NAME, wavName(index));
 
 /** Índices de las frases que ya están grabadas. */
 export async function listRecorded(): Promise<Set<number>> {
   const recorded = new Set<number>();
-  // `keys()` recorre los nombres de los ficheros de la carpeta.
-  for await (const name of ((await opfsDir(DIR_NAME)) as IterableDirectory).keys()) {
+  for (const name of await listOpfsFiles(DIR_NAME)) {
     const match = /^(\d{4})\.wav$/.exec(name);
     if (match) recorded.add(Number(match[1]) - 1);
   }
   return recorded;
 }
 
-export async function clearRecordings(): Promise<void> {
-  await (await navigator.storage.getDirectory()).removeEntry(DIR_NAME, { recursive: true });
-}
+export const clearRecordings = (): Promise<void> => removeOpfsDir(DIR_NAME);
 
 /**
- * El dataset en el formato que pide Piper (y el cuaderno de Colab):
+ * El dataset en el formato que pide Piper (y el creador de voces):
  *   metadata.csv  →  0001.wav|Texto de la frase.
  *   wavs/0001.wav ...
  */

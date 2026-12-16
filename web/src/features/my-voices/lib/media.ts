@@ -12,3 +12,15 @@ export function downloadBlob(blob: Blob, fileName: string): void {
   // navegadores (Safari) cancelan la descarga antes de empezarla.
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
+
+/**
+ * Reproduce un audio. `createObjectURL` reserva el Blob en memoria hasta que
+ * se libera su URL: se libera al terminar de sonar (si no, cada escucha se
+ * quedaría en RAM para siempre).
+ */
+export async function playBlob(blob: Blob): Promise<void> {
+  const url = URL.createObjectURL(blob);
+  const audio = new Audio(url);
+  audio.onended = () => URL.revokeObjectURL(url);
+  await audio.play();
+}

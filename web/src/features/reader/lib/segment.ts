@@ -15,24 +15,27 @@ const HAS_WORDS = /[\p{L}\p{N}]/u;
 export const hasWords = (text: string) => HAS_WORDS.test(text);
 
 /**
- * Divide un texto en frases.
- *
  * Usamos `Intl.Segmenter`, nativo del navegador, en lugar de una regex casera
  * tipo /[.!?]/. Sigue el estándar Unicode (UAX #29), así que entiende "¿...?",
  * puntos suspensivos, comillas, etc. sin reinventar la rueda.
+ * Se crea UNA vez: prepararlo carga las reglas del idioma, y se usa en cada página.
+ */
+const SENTENCE_SEGMENTER = new Intl.Segmenter("es", { granularity: "sentence" });
+
+/**
+ * Divide un texto en frases.
  *
  * Por qué por frases: así podemos empezar a sonar en cuanto está lista la
  * primera (en vez de esperar a todo el texto), resaltar la frase actual y
  * saltar a cualquiera con un clic.
  */
-export function segmentSentences(text: string, locale = "es"): Segment[] {
-  const segmenter = new Intl.Segmenter(locale, { granularity: "sentence" });
+export function segmentSentences(text: string): Segment[] {
   const segments: Segment[] = [];
   // Trozos sin palabras ("...", "—") no se pueden leer: se pegan a la frase
   // anterior, o a la siguiente si aún no hay ninguna.
   let carry = "";
 
-  for (const { segment } of segmenter.segment(text.trim())) {
+  for (const { segment } of SENTENCE_SEGMENTER.segment(text.trim())) {
     if (!HAS_WORDS.test(segment)) {
       const last = segments.at(-1);
       if (last) last.raw += segment;

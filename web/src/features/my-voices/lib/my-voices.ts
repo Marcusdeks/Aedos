@@ -8,6 +8,7 @@ import {
   type CustomVoiceId,
 } from "@/features/reader/lib/custom-voices";
 import type { Voice } from "@/features/reader/lib/voices";
+import { persistStorage } from "@/lib/storage";
 import { isVoicePack, PACK_EXTENSION, readVoicePack } from "./voice-pack";
 
 /** Una voz "medium" de Piper pesa ~60 MB y una "high" ~110 MB. Más de esto no es una voz de Piper. */
@@ -90,9 +91,7 @@ export async function importVoice({ name, gender, files }: NewVoice): Promise<Cu
     throw err;
   }
   addCustomVoiceEntry({ id, name: cleanName, gender });
-  // Pedir al navegador que NO borre estos datos aunque le falte espacio. Si se
-  // niega, la voz se guarda igual; solo que podría borrarla en un apuro.
-  void navigator.storage.persist?.().catch(() => {});
+  persistStorage();
   return id;
 }
 

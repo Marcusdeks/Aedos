@@ -4,8 +4,9 @@ import { useState, type ChangeEvent, type FormEvent } from "react";
 import { engine } from "@/features/reader/engine/web-engine";
 import { useCustomVoices } from "@/features/reader/hooks/useCustomVoices";
 import { NAME_MAX_LENGTH, type CustomVoiceId } from "@/features/reader/lib/custom-voices";
-import type { Voice } from "@/features/reader/lib/voices";
-import { downloadBlob } from "../lib/download";
+import { GENDER_LABEL, type Voice } from "@/features/reader/lib/voices";
+import { errorMessage } from "@/lib/errors";
+import { downloadBlob, playBlob } from "../lib/media";
 import { importVoice, removeVoice } from "../lib/my-voices";
 import { createVoicePack, isVoicePack, PACK_EXTENSION, readVoicePack } from "../lib/voice-pack";
 import { WARM_BUTTON, WARM_CARD, WARM_FIELD, WARM_MUTED, WARM_PRIMARY } from "./warm";
@@ -53,7 +54,7 @@ function AddVoiceForm() {
       setName(pack.name);
       setGender(pack.gender);
     } catch (err) {
-      setState({ status: "error", message: err instanceof Error ? err.message : String(err) });
+      setState({ status: "error", message: errorMessage(err) });
     }
   };
 
@@ -68,7 +69,7 @@ function AddVoiceForm() {
       setName("");
       setState({ status: "done" });
     } catch (err) {
-      setState({ status: "error", message: err instanceof Error ? err.message : String(err) });
+      setState({ status: "error", message: errorMessage(err) });
     }
   };
 
@@ -112,8 +113,11 @@ function AddVoiceForm() {
             onChange={(e) => setGender(e.target.value === "male" ? "male" : "female")}
             className={WARM_FIELD}
           >
-            <option value="female">Mujer</option>
-            <option value="male">Hombre</option>
+            {Object.entries(GENDER_LABEL).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
           </select>
         </label>
       </div>
@@ -156,19 +160,13 @@ function VoiceRow({ voice }: { voice: Voice }) {
     try {
       await task();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorMessage(err));
     } finally {
       setBusy(null);
     }
   };
 
-  const listen = () =>
-    run("listening", async () => {
-      const url = URL.createObjectURL(await engine.synthesize(SAMPLE_TEXT, voice));
-      const audio = new Audio(url);
-      audio.onended = () => URL.revokeObjectURL(url); // liberar la memoria del audio al acabar
-      await audio.play();
-    });
+  const listen = () => run("listening", async () => playBlob(await engine.synthesize(SAMPLE_TEXT, voice)));
 
   const download = () =>
     run("downloading", async () => downloadBlob(await createVoicePack(voice), `${voice.name}${PACK_EXTENSION}`));
@@ -181,7 +179,7 @@ function VoiceRow({ voice }: { voice: Voice }) {
   return (
     <li className={`flex flex-wrap items-center gap-3 px-5 py-4 ${WARM_CARD}`}>
       <span className="font-serif text-lg text-amber-50">{voice.name}</span>
-      <span className={`text-sm ${WARM_MUTED}`}>{voice.gender === "female" ? "Mujer" : "Hombre"}</span>
+      <span className={`text-sm ${WARM_MUTED}`}>{GENDER_LABEL[voice.gender]}</span>
       <span className="ml-auto flex flex-wrap gap-2">
         <button type="button" onClick={() => void listen()} disabled={busy !== null} className={WARM_BUTTON}>
           {busy === "listening" ? "Generando…" : "Escuchar"}

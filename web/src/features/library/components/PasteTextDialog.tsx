@@ -1,4 +1,6 @@
 import { useRef, type FormEvent } from "react";
+import { Modal } from "@/components/Modal";
+import { FIELD, GHOST_BUTTON, OPTION_CARD, PRIMARY_BUTTON } from "@/components/ui";
 
 interface Props {
   disabled: boolean;
@@ -6,11 +8,7 @@ interface Props {
 }
 
 /**
- * Botón + ventana modal para pegar un texto.
- *
- * Usamos el elemento nativo <dialog> con `showModal()` en vez de un modal
- * hecho a mano: el navegador ya gestiona el foco, la tecla Escape, el fondo
- * (::backdrop) y bloquea el resto de la página. Accesible "gratis".
+ * Botón + ventana para pegar un texto.
  *
  * El <textarea> no está controlado (sin useState): solo necesitamos su valor
  * al enviar, y lo leemos con FormData. Menos renders y menos código.
@@ -32,46 +30,30 @@ export function PasteTextDialog({ disabled, onSubmit }: Props) {
         type="button"
         disabled={disabled}
         onClick={() => dialogRef.current?.showModal()}
-        className="hover:border-brand-1/40 flex flex-1 flex-col items-start justify-center gap-1 rounded-3xl border border-white/10 bg-white/[0.03] p-6 text-left transition hover:bg-white/[0.06] disabled:opacity-50"
+        className={`hover:border-brand-1/40 ${OPTION_CARD}`}
       >
         <span className="font-semibold">Pegar un texto</span>
         <span className="text-sm text-stone-400">Un artículo, un correo, apuntes… se guarda en tu biblioteca.</span>
       </button>
 
-      <dialog
-        ref={dialogRef}
-        aria-labelledby="paste-title"
-        // `m-auto`: el reset de Tailwind quita el margen con el que el navegador centra el <dialog>.
-        className="m-auto w-[min(42rem,calc(100%-2rem))] rounded-3xl border border-white/10 bg-stone-900/95 p-0 text-stone-100 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm"
-      >
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-6">
-          <h2 id="paste-title" className="text-lg font-semibold">
-            Pegar un texto
-          </h2>
-          <textarea
-            name="text"
-            required
-            autoFocus
-            placeholder="Pega aquí el texto que quieres escuchar…"
-            className="focus:border-brand-2 min-h-64 resize-y rounded-2xl border border-white/10 bg-black/30 p-4 font-serif text-lg leading-relaxed outline-none"
-          />
-          <div className="flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={() => dialogRef.current?.close()}
-              className="rounded-full px-5 py-2.5 text-stone-300 transition hover:bg-white/10"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="from-brand-2 to-brand-3 shadow-brand-2/25 rounded-full bg-linear-to-r px-5 py-2.5 font-semibold shadow-lg transition hover:brightness-110"
-            >
-              Escuchar
-            </button>
-          </div>
-        </form>
-      </dialog>
+      <Modal ref={dialogRef} title="Pegar un texto" width="max-w-2xl" onSubmit={handleSubmit}>
+        <textarea
+          name="text"
+          required
+          autoFocus
+          aria-label="Texto"
+          placeholder="Pega aquí el texto que quieres escuchar…"
+          className={`min-h-64 resize-y p-4 font-serif text-lg leading-relaxed ${FIELD}`}
+        />
+        <div className="flex justify-end gap-3">
+          <button type="button" onClick={() => dialogRef.current?.close()} className={GHOST_BUTTON}>
+            Cancelar
+          </button>
+          <button type="submit" className={PRIMARY_BUTTON}>
+            Escuchar
+          </button>
+        </div>
+      </Modal>
     </>
   );
 }

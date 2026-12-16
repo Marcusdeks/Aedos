@@ -3,16 +3,17 @@
  * los navegadores sin `createWritable()` (Safari anterior a la 26). Dentro de
  * un Worker sí existe la escritura síncrona.
  *
- * Importa opfs-direct.ts y NO opfs-write.ts: ese crea este Worker, y
- * importarlo aquí sería un círculo (ver la cabecera de opfs-direct.ts).
+ * Importa direct.ts y NO index.ts: index.ts crea este Worker, e importarlo
+ * aquí sería un círculo (ver la cabecera de direct.ts).
  */
-import { writeOpfsDirect, type OpfsWriteRequest } from "./opfs-direct";
+import { errorMessage } from "../errors";
+import { writeOpfsDirect, type OpfsWriteRequest } from "./direct";
 
 self.onmessage = async ({ data: { dir, name, data } }: MessageEvent<OpfsWriteRequest>) => {
   try {
     if (!(await writeOpfsDirect(dir, name, data))) throw new Error("Este navegador no permite guardar ficheros.");
     postMessage(null);
   } catch (err) {
-    postMessage(err instanceof Error ? err.message : String(err));
+    postMessage(errorMessage(err));
   }
 };

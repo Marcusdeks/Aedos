@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { downloadBlob } from "../lib/download";
+import { useAsync } from "@/hooks/useAsync";
+import { errorMessage } from "@/lib/errors";
+import { downloadBlob, playBlob } from "../lib/media";
 import { toPiperWav } from "../lib/recording";
 import { clearRecordings, exportDataset, listRecorded, readRecording, saveRecording } from "../lib/studio-storage";
 import { WARM_BUTTON, WARM_CARD, WARM_MUTED, WARM_PRIMARY } from "./warm";
@@ -13,45 +15,59 @@ const MIN_RECORDINGS = 100;
 /** Menos de medio segundo de voz: no se ha oído nada (micrófono silenciado, muy lejos...). */
 const MIN_SECONDS = 0.5;
 
-type Phase = "idle" | "recording" | "processing";
+/** Las frases y lo que ya está grabado (de otra sesión). */
+async function loadStudio(): Promise<{ sentences: string[]; recorded: Set<number> }> {
+  const [res, recorded] = await Promise.all([fetch(SENTENCES_URL), listRecorded()]);
+  if (!res.ok) throw new Error("No se pudieron cargar las frases. Revisa tu conexión y recarga la página.");
+  return { sentences: (await res.text()).split("\n").filter(Boolean), recorded };
+}
 
 /**
  * Estudio de grabación: enseña las frases una a una, graba cada una con el
  * micrófono y al final entrega el .zip con las grabaciones para crear la voz.
+ *
+ * Como en el lector, se separa "cargar" (aquí) de "grabar" (Studio): Studio
+ * recibe los datos ya cargados y puede inicializar su estado con ellos.
  */
 export function RecordingStudio() {
-  const [sentences, setSentences] = useState<string[]>([]);
-  const [recorded, setRecorded] = useState<Set<number>>(new Set());
-  const [index, setIndex] = useState(0);
+  const loaded = useAsync(SENTENCES_URL, loadStudio);
+  if (loaded.status === "loading") return <p className={WARM_MUTED}>Cargando frases…</p>;
+  if (loaded.status === "error")
+    return (
+      <p role="alert" className="text-sm text-red-300">
+        {errorMessage(loaded.error)}
+      </p>
+    );
+  return <Studio sentences={loaded.value.sentences} initialRecorded={loaded.value.recorded} />;
+}
+
+type Phase = "idle" | "recording" | "processing";
+
+function Studio({ sentences, initialRecorded }: { sentences: string[]; initialRecorded: Set<number> }) {
+  const [recorded, setRecorded] = useState(initialRecorded);
+  // Empezar por la primera frase que falte (o por la primera, si están todas).
+  const [index, setIndex] = useState(() =>
+    Math.max(
+      0,
+      sentences.findIndex((_, i) => !initialRecorded.has(i)),
+    ),
+  );
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
   const recorderRef = useRef<MediaRecorder>(null);
 
-  // Al abrir: cargar las frases y lo ya grabado, y empezar por la primera que falte.
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const [text, done] = await Promise.all([fetch(SENTENCES_URL).then((r) => r.text()), listRecorded()]);
-        if (cancelled) return;
-        const list = text.split("\n").filter(Boolean);
-        setSentences(list);
-        setRecorded(done);
-        setIndex(
-          Math.max(
-            0,
-            list.findIndex((_, i) => !done.has(i)),
-          ),
-        );
-      } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : String(err));
-      }
-    })();
-    return () => {
-      cancelled = true;
-      recorderRef.current?.stop(); // al salir de la página, soltar el micrófono
-    };
-  }, []);
+  // Al salir de la página a mitad de una grabación: soltar el micrófono y
+  // DESCARTARLA (`onstop = null`), no guardar una frase leída a medias.
+  useEffect(
+    () => () => {
+      const recorder = recorderRef.current;
+      if (!recorder) return;
+      recorder.onstop = null;
+      recorder.stop();
+      recorder.stream.getTracks().forEach((track) => track.stop());
+    },
+    [],
+  );
 
   const startRecording = async () => {
     setError(null);
@@ -87,18 +103,13 @@ export function RecordingStudio() {
       setRecorded((prev) => new Set(prev).add(index));
       setIndex((i) => Math.min(i + 1, sentences.length - 1));
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorMessage(err));
     } finally {
       setPhase("idle");
     }
   };
 
-  const listen = async () => {
-    const url = URL.createObjectURL(await readRecording(index));
-    const audio = new Audio(url);
-    audio.onended = () => URL.revokeObjectURL(url);
-    await audio.play();
-  };
+  const listen = async () => playBlob(await readRecording(index));
 
   const download = async () => downloadBlob(await exportDataset(sentences, recorded), "aedos-grabaciones.zip");
 
@@ -109,15 +120,14 @@ export function RecordingStudio() {
     setIndex(0);
   };
 
-  if (sentences.length === 0) return <p className={WARM_MUTED}>{error ?? "Cargando frases…"}</p>;
-
   const isRecording = phase === "recording";
   const busy = phase !== "idle";
+  const isRecorded = recorded.has(index);
   return (
     <div className={`flex flex-col gap-5 p-6 sm:p-8 ${WARM_CARD}`}>
       <div className={`flex flex-wrap items-baseline justify-between gap-2 text-sm ${WARM_MUTED}`}>
         <span>
-          Frase {index + 1} de {sentences.length} {recorded.has(index) && "· ya grabada"}
+          Frase {index + 1} de {sentences.length} {isRecorded && "· ya grabada"}
         </span>
         <span className="tabular-nums">{recorded.size} grabadas</span>
       </div>
@@ -138,14 +148,9 @@ export function RecordingStudio() {
               : WARM_PRIMARY
           }
         >
-          {isRecording ? "■ Parar" : recorded.has(index) ? "● Volver a grabar" : "● Grabar"}
+          {isRecording ? "■ Parar" : isRecorded ? "● Volver a grabar" : "● Grabar"}
         </button>
-        <button
-          type="button"
-          onClick={() => void listen()}
-          disabled={busy || !recorded.has(index)}
-          className={WARM_BUTTON}
-        >
+        <button type="button" onClick={() => void listen()} disabled={busy || !isRecorded} className={WARM_BUTTON}>
           Escuchar
         </button>
         <button

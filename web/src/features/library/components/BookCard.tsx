@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { TrashIcon } from "@/components/icons";
+import { ProgressBar } from "@/components/ProgressBar";
 import type { Book } from "../lib/db";
 
 interface Props {
@@ -42,19 +44,7 @@ export function BookCard({ book, onDelete }: Props) {
             {kind === "pdf" ? `Página ${position.page + 1} de ${pageCount}` : "Texto pegado"}
             {chapters.length > 0 && ` · ${chapters.length} capítulos`}
           </p>
-          {kind === "pdf" && (
-            <div
-              role="progressbar"
-              aria-label="Progreso de lectura"
-              aria-valuenow={Math.round(progress * 100)}
-              className="h-1.5 overflow-hidden rounded-full bg-white/10"
-            >
-              <div
-                className="from-brand-1 to-brand-2 h-full rounded-full bg-linear-to-r"
-                style={{ width: `${progress * 100}%` }}
-              />
-            </div>
-          )}
+          {kind === "pdf" && <ProgressBar value={progress} label="Progreso de lectura" />}
         </div>
       </Link>
 
@@ -73,17 +63,3 @@ export function BookCard({ book, onDelete }: Props) {
     </li>
   );
 }
-
-const TrashIcon = () => (
-  <svg
-    viewBox="0 0 24 24"
-    className="size-4"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    aria-hidden
-  >
-    <path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
-  </svg>
-);

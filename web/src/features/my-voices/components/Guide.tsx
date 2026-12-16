@@ -3,9 +3,14 @@ import type { ReactNode } from "react";
 import { PACK_EXTENSION } from "../lib/voice-pack";
 import { WARM_CARD, WARM_MUTED } from "./warm";
 
-/** El creador de voces: un cuaderno de Google Colab, abierto directamente desde el repositorio de GitHub. */
-export const CREATOR_URL =
-  "https://colab.research.google.com/github/Marcusdeks/Aedos/blob/main/voice-lab/Aedos_crear_voz.ipynb";
+/** El creador de voces: un cuaderno del repositorio, que se abre en un servicio gratuito con tarjeta gráfica. */
+const NOTEBOOK = "github.com/Marcusdeks/Aedos/blob/main/voice-lab/Aedos_crear_voz.ipynb";
+/** Principal: Google Colab, con la cuenta de Google. */
+const CREATOR_URL = `https://colab.research.google.com/${NOTEBOOK}`;
+/** Alternativo: Kaggle. Sigue trabajando aunque se apague el ordenador. [a confirmar: enlace de importación] */
+const ALTERNATIVE_URL = `https://www.kaggle.com/kernels/welcome?src=https://${NOTEBOOK}`;
+
+const LINK = "text-amber-300 underline";
 
 /** Página de guía: título, entradilla y pasos. */
 export function GuidePage({ title, intro, children }: { title: string; intro: ReactNode; children: ReactNode }) {
@@ -55,21 +60,26 @@ export function ConsentStep() {
   );
 }
 
-/**
- * Los pasos en el creador de voces, comunes a los dos métodos. Solo cambia el
- * paso 3 del cuaderno (3A o 3B), que llega como `dataStep`.
- */
-export function CreatorSteps({ method, dataStep }: { method: "grabaciones" | "muestra"; dataStep: ReactNode }) {
+interface CreatorStepsProps {
+  method: "grabaciones" | "muestra";
+  /** Qué fichero se elige cuando el creador lo pide (el .zip o la grabación corta). */
+  file: ReactNode;
+  /** Avisos propios del método, al final del paso "en marcha". */
+  children?: ReactNode;
+}
+
+/** Los pasos en el creador de voces, comunes a los dos métodos. */
+export function CreatorSteps({ method, file, children }: CreatorStepsProps) {
   return (
     <>
       <Step title="Abre el creador de voces">
         <p>
-          El creador de voces funciona en los ordenadores de Google, gratis, durante unas horas. Solo necesitas una
-          cuenta de Google.
+          El creador de voces funciona gratis en ordenadores de Google con tarjeta gráfica. Solo necesitas una cuenta de
+          Google.
         </p>
         <ol>
           <li>
-            <a href={CREATOR_URL} target="_blank" rel="noreferrer" className="text-amber-300 underline">
+            <a href={CREATOR_URL} target="_blank" rel="noreferrer" className={LINK}>
               Abre el creador de voces de Aedos
             </a>{" "}
             e inicia sesión con tu cuenta de Google.
@@ -80,64 +90,91 @@ export function CreatorSteps({ method, dataStep }: { method: "grabaciones" | "mu
           </li>
         </ol>
         <p className={`text-sm ${WARM_MUTED}`}>
-          Si dice que no hay «GPU» disponibles, es que hay mucha gente usándolas: prueba más tarde.
+          Si dice que no hay «GPU» disponibles, prueba más tarde o usa el creador alternativo (más abajo).
         </p>
       </Step>
 
-      <Step title="Pasos 1 y 2: ajustes">
+      <Step title="Elige los ajustes y ponlo en marcha">
         <ol>
           <li>
             En el paso <Ui>1 · Ajustes</Ui>, elige el método <code>{method}</code>, escribe un nombre para la voz (solo
             minúsculas, por ejemplo <code>abuela</code>) y si es de mujer o de hombre.
           </li>
           <li>
-            Pulsa el botón ▶ a la izquierda del paso. Te pedirá permiso para usar tu Google Drive: acéptalo. Ahí se
-            guarda el trabajo para que no se pierda si se desconecta.
+            Menú <Ui>Entorno de ejecución → Ejecutar todas</Ui>. Te pedirá permiso para usar tu Google Drive: acéptalo.
+            Ahí se guarda el trabajo para que no se pierda si se desconecta.
           </li>
           <li>
-            Pulsa ▶ en el paso <Ui>2</Ui> y espera a que ponga «Listo».
+            En el paso <Ui>3</Ui>, cuando aparezca <Ui>Elegir archivos</Ui>, elige {file}.
           </li>
         </ol>
+        {children}
       </Step>
 
-      {dataStep}
-
-      <Step title="Paso 4: escucha antes de seguir">
+      <Step title="Escucha y espera (muchas horas)">
         <p>
-          Pulsa ▶ en el paso <Ui>4</Ui>: suenan 5 grabaciones al azar. Si suenan mal, o el acento no es de España, no
-          sigas: la voz saldría igual de mal.
-        </p>
-      </Step>
-
-      <Step title="Paso 5: crear la voz (muchas horas)">
-        <p>
-          Pulsa ▶ en el paso <Ui>5</Ui>. La voz va aprendiendo poco a poco a sonar como las grabaciones; tarda muchas
-          horas, y seguramente más de una sesión [tiempo exacto a confirmar].
+          En el paso <Ui>4</Ui> suenan 5 grabaciones al azar. Si suenan mal, o el acento no es de España, para (
+          <Ui>Entorno de ejecución → Interrumpir ejecución</Ui>): la voz saldría igual de mal.
         </p>
         <ul>
-          <li>Deja la pestaña abierta y el ordenador encendido (mejor en un ordenador que en el móvil).</li>
           <li>
-            Si se desconecta, no pasa nada: el progreso se guarda cada 15 minutos. Vuelve a ejecutar los pasos 1 y 2, y
-            luego el 5, y seguirá desde ahí.
+            Crear la voz tarda muchas horas, seguramente más de una sesión [tiempo exacto a confirmar]. Deja la pestaña
+            abierta y el ordenador encendido.
+          </li>
+          <li>
+            El progreso se guarda cada 15 minutos. Si se desconecta, vuelve a <Ui>Ejecutar todas</Ui>: sigue desde ahí.
+          </li>
+          <li>
+            Cada sesión acaba igualmente con una voz de prueba, aunque esté a medias: así puedes escucharla antes de
+            seguir.
           </li>
         </ul>
       </Step>
 
-      <Step title="Paso 6: descargar la voz">
+      <Step title="Descarga la voz">
         <p>
-          Pulsa ▶ en el paso <Ui>6</Ui>. Se descarga un único fichero, <code>tunombre{PACK_EXTENSION}</code> (unos 60
-          MB). Es la voz: guárdalo bien.
+          Al terminar se descarga un único fichero, <code>tunombre{PACK_EXTENSION}</code> (unos 60 MB). Es la voz:
+          guárdalo bien. También queda en tu Google Drive, en la carpeta <code>Aedos</code>.
         </p>
+      </Step>
+
+      <Step title="Si no hay ordenadores libres: el creador alternativo">
+        <p>
+          Es el mismo creador en otro servicio gratuito. Necesita una cuenta verificada con tu teléfono, y{" "}
+          <strong>sigue trabajando aunque apagues el ordenador</strong>.
+        </p>
+        <ol>
+          <li>
+            <a href={ALTERNATIVE_URL} target="_blank" rel="noreferrer" className={LINK}>
+              Abre el creador alternativo
+            </a>{" "}
+            y crea una cuenta o inicia sesión.
+          </li>
+          <li>
+            En el panel de la derecha, <Ui>Settings</Ui>: <Ui>Accelerator → GPU T4 x2</Ui> e <Ui>Internet → On</Ui>.
+          </li>
+          <li>
+            <Ui>Add Input → Upload</Ui> y sube {file}.
+          </li>
+          <li>
+            En el paso <Ui>1 · Ajustes</Ui>, escribe los ajustes en el código (
+            <code>METODO = &quot;{method}&quot;</code>, el nombre y si es de mujer o de hombre).
+          </li>
+          <li>
+            <Ui>Save Version → Save & Run All (Commit)</Ui>. Al acabar, la voz está en la pestaña <Ui>Output</Ui> de esa
+            versión.
+          </li>
+        </ol>
         <p className={`text-sm ${WARM_MUTED}`}>
-          Si se desconectó justo al terminar el paso 5, ejecuta otra vez los pasos 1, 2 y 5 (verá que ya está hecho y
-          acabará enseguida) y después el 6.
+          Para seguir una voz a medias: <Ui>Add Input → Notebook Output</Ui> (la última versión) y otra vez{" "}
+          <Ui>Save & Run All</Ui>. [Pasos a confirmar en la primera prueba.]
         </p>
       </Step>
 
       <Step title="Guárdala en Aedos y compártela">
         <p>
           Ve a{" "}
-          <Link href="/voces" className="text-amber-300 underline">
+          <Link href="/voces" className={LINK}>
             Mis voces
           </Link>
           , elige el fichero en <Ui>Guardar una voz</Ui> y pulsa <Ui>Guardar voz</Ui>. En el lector aparecerá en{" "}

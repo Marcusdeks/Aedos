@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { writeOpfsFile } from "./opfs-write";
+import { writeOpfsFile } from ".";
 
 /**
  * Simula OPFS en un navegador SIN `createWritable` (Safari anterior a la 26).

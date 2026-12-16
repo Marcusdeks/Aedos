@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { errorMessage } from "@/lib/errors";
 import { ClipCache } from "../lib/clip-cache";
 import { findEdgeVoice, speak } from "../lib/edge-speech";
 import type { DownloadProgress, TtsEngine } from "../lib/engine";
@@ -136,7 +137,7 @@ export function useTtsPlayer({ text, engine, startIndex = 0, next }: Options) {
     // AbortError = "play() interrumpido por pause()": es normal si el usuario
     // pausa muy rápido. No es un error real.
     if (err instanceof DOMException && err.name === "AbortError") return;
-    setError(err instanceof Error ? err.message : String(err));
+    setError(errorMessage(err));
     setStatus("stopped");
   });
 
