@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
+import { UploadIcon } from "@/components/icons";
 import { engine } from "@/features/reader/engine/web-engine";
 import { useCustomVoices } from "@/features/reader/hooks/useCustomVoices";
 import { NAME_MAX_LENGTH, type CustomVoiceId } from "@/features/reader/lib/custom-voices";
@@ -45,9 +46,13 @@ function AddVoiceForm() {
   // Nombre y género CONTROLADOS: al elegir un fichero de voz se rellenan solos con lo que trae.
   const [name, setName] = useState("");
   const [gender, setGender] = useState<Voice["gender"]>("female");
+  /** Nombre de lo elegido, para verlo junto al botón (el selector nativo va escondido). */
+  const [chosen, setChosen] = useState<string | null>(null);
 
   const handleFiles = async (e: ChangeEvent<HTMLInputElement>) => {
-    const [file, ...rest] = e.target.files ?? [];
+    const files = [...(e.target.files ?? [])];
+    setChosen(files.length > 0 ? files.map((f) => f.name).join(" + ") : null);
+    const [file, ...rest] = files;
     if (!file || rest.length > 0 || !isVoicePack(file)) return;
     try {
       const pack = await readVoicePack(file);
@@ -67,6 +72,7 @@ function AddVoiceForm() {
       await importVoice({ name, gender, files });
       form.reset();
       setName("");
+      setChosen(null);
       setState({ status: "done" });
     } catch (err) {
       setState({ status: "error", message: errorMessage(err) });
@@ -82,19 +88,32 @@ function AddVoiceForm() {
       </p>
 
       <div className="flex flex-wrap gap-4">
-        <label className="flex flex-col gap-1 text-sm">
+        <div className="flex flex-col gap-1 text-sm">
           <span className={WARM_MUTED}>Fichero de la voz</span>
-          {/* `multiple`: también se aceptan los dos ficheros sueltos de una voz compatible descargada. */}
-          <input
-            name="files"
-            type="file"
-            multiple
-            required
-            accept={`${PACK_EXTENSION},.onnx,.json`}
-            onChange={(e) => void handleFiles(e)}
-            className="text-sm text-amber-50"
-          />
-        </label>
+          {/*
+            El selector nativo apenas se ve: va escondido con `sr-only` (sigue
+            funcionando con el teclado y en la validación del formulario) y su
+            <label> hace de botón, bien visible. `focus-within`: el anillo de foco
+            aparece en el botón cuando el teclado llega al selector escondido.
+          */}
+          <label
+            className={`flex cursor-pointer items-center justify-center gap-2 focus-within:ring-2 focus-within:ring-amber-300 ${WARM_BUTTON}`}
+          >
+            <UploadIcon className="size-4" />
+            {chosen ? "Cambiar el fichero" : "Elegir el fichero…"}
+            {/* `multiple`: también se aceptan los dos ficheros sueltos de una voz compatible descargada. */}
+            <input
+              name="files"
+              type="file"
+              multiple
+              required
+              accept={`${PACK_EXTENSION},.onnx,.json`}
+              onChange={(e) => void handleFiles(e)}
+              className="sr-only"
+            />
+          </label>
+          <span className="max-w-60 truncate text-xs text-amber-100/60">{chosen ?? "Ningún fichero elegido"}</span>
+        </div>
         <label className="flex flex-col gap-1 text-sm">
           <span className={WARM_MUTED}>¿De quién es?</span>
           <input

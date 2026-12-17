@@ -17,9 +17,9 @@ mismo cuaderno detecta dónde está), y acepta dos métodos:
 | Dónde se guarda | Google Drive, carpeta `Aedos/<nombre>` | Pestaña *Output* de cada versión |
 | Continuar una voz a medias | *Ejecutar todas* otra vez | *Add Input → Notebook Output* y *Save & Run All* |
 
-[a confirmar en la primera prueba en Kaggle: el enlace de importación desde
-GitHub, que Kaggle descomprime los `.zip` subidos (el cuaderno acepta las dos
-formas), y que el resultado de una ejecución que llega a `HORAS` se guarda.]
+[a confirmar en la primera prueba en Kaggle: si descomprime los `.zip`
+subidos (el cuaderno acepta las dos formas) y que el resultado de una
+ejecución que llega a `HORAS` se guarda.]
 
 El cuaderno termina descargando **un único fichero `.aedosvoz`** (un .zip sin
 comprimir con `aedos-voz.json`, `voz.onnx` y `voz.onnx.json`), que se guarda en

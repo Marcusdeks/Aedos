@@ -4,11 +4,11 @@ import { PACK_EXTENSION } from "../lib/voice-pack";
 import { WARM_CARD, WARM_MUTED } from "./warm";
 
 /** El creador de voces: un cuaderno del repositorio, que se abre en un servicio gratuito con tarjeta gráfica. */
-const NOTEBOOK = "github.com/Marcusdeks/Aedos/blob/main/voice-lab/Aedos_crear_voz.ipynb";
-/** Principal: Google Colab, con la cuenta de Google. */
-const CREATOR_URL = `https://colab.research.google.com/${NOTEBOOK}`;
-/** Alternativo: Kaggle. Sigue trabajando aunque se apague el ordenador. [a confirmar: enlace de importación] */
-const ALTERNATIVE_URL = `https://www.kaggle.com/kernels/welcome?src=https://${NOTEBOOK}`;
+const NOTEBOOK = "Marcusdeks/Aedos/blob/main/voice-lab/Aedos_crear_voz.ipynb";
+/** Principal: Google Colab, con la cuenta de Google. Su formato es `/github/<usuario>/<repo>/...` (sin ".com"). */
+const CREATOR_URL = `https://colab.research.google.com/github/${NOTEBOOK}`;
+/** Alternativo: Kaggle importa el cuaderno desde su dirección completa en GitHub. Sigue aunque se apague el ordenador. */
+const ALTERNATIVE_URL = `https://www.kaggle.com/kernels/welcome?src=https://github.com/${NOTEBOOK}`;
 
 const LINK = "text-amber-300 underline";
 
