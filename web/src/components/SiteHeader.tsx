@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { AccountMenu } from "@/features/auth/components/AccountMenu";
 import { GitHubIcon, LogoIcon } from "./icons";
 
 const REPO_URL = "https://github.com/Marcusdeks/Aedos";
 const PILL_CLASS =
   "flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-stone-300 backdrop-blur transition hover:border-white/20 hover:bg-white/10 hover:text-white";
 
-/** Cabecera común a todas las páginas: logo (enlace a la biblioteca), "Mis voces" y enlace al código. */
+/** Cabecera común a todas las páginas: logo (enlace a la biblioteca), "Mis voces", enlace al código y la cuenta. */
 export function SiteHeader() {
   return (
     <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-5">
@@ -24,6 +25,7 @@ export function SiteHeader() {
           <GitHubIcon />
           <span className="hidden sm:inline">Código</span>
         </a>
+        <AccountMenu className={PILL_CLASS} />
       </nav>
     </header>
   );

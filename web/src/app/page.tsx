@@ -23,8 +23,8 @@ export default function Home() {
         </h1>
 
         <p className="max-w-xl text-lg text-pretty text-stone-400">
-          Sube un PDF o pega un texto. Aedos lo lee en voz alta frase a frase y recuerda la página por la que vas. Nada
-          sale de tu dispositivo.
+          Sube un PDF o pega un texto. Aedos lo lee en voz alta frase a frase y recuerda la página por la que vas. Tus
+          libros no salen de tu dispositivo.
         </p>
 
         <ul className="flex flex-wrap justify-center gap-2">

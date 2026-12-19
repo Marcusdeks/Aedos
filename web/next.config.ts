@@ -10,6 +10,7 @@ import type { NextConfig } from "next";
  *   - huggingface.co (y sus CDN *.hf.co): los modelos de voz.
  *   - cdn.jsdelivr.net: el motor ONNX Runtime y espeak-ng (WebAssembly).
  *   - *.speech.microsoft.com / *.cognitive.microsoft.com: Azure.
+ *   - *.supabase.co: las cuentas de usuario (iniciar sesión, crear cuenta).
  *   - 'wasm-unsafe-eval': permite compilar WebAssembly (los modelos lo necesitan).
  *   - blob: en scripts: ONNX Runtime prepara parte de su código en memoria y lo
  *     importa desde una URL "blob:". Solo puede crearla código que ya corre aquí.
@@ -28,6 +29,7 @@ const CONTENT_SECURITY_POLICY = [
     "https://huggingface.co https://*.huggingface.co https://*.hf.co",
     "https://cdn.jsdelivr.net",
     "https://*.tts.speech.microsoft.com https://*.api.cognitive.microsoft.com",
+    "https://*.supabase.co",
   ].join(" "),
   "img-src 'self' blob: data:",
   "media-src 'self' blob:",
