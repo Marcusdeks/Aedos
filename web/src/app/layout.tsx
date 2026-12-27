@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Literata } from "next/font/google";
+import Script from "next/script";
 import { Aurora } from "@/components/Aurora";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
@@ -21,6 +22,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es" className={`${geistSans.variable} ${geistMono.variable} ${literata.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
+        {/* Aplica el tema guardado antes de hidratar la página (evita el parpadeo). */}
+        <Script src="/theme.js" strategy="beforeInteractive" />
         <Aurora />
         <SiteHeader />
         {children}

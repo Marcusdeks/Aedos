@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AccountMenu } from "@/features/auth/components/AccountMenu";
 import { GitHubIcon, LogoIcon } from "./icons";
+import { ThemeToggle } from "./ThemeToggle";
 
 const REPO_URL = "https://github.com/Marcusdeks/Aedos";
 const PILL_CLASS =
@@ -25,6 +26,7 @@ export function SiteHeader() {
           <GitHubIcon />
           <span className="hidden sm:inline">Código</span>
         </a>
+        <ThemeToggle className={PILL_CLASS} />
         <AccountMenu className={PILL_CLASS} />
       </nav>
     </header>

@@ -61,6 +61,9 @@ Piper se ejecuta con un Worker propio (fonetizador espeak-ng en WebAssembly + ON
 
 El modelo de Supertonic se guarda en OPFS (el sistema de ficheros privado del navegador) en vez de en la Cache API, que en Brave falla al guardar y obligaba a descargar 250 MB en cada visita. La web se sirve con aislamiento de origen (cabeceras COOP/COEP) para que ONNX Runtime pueda usar varios hilos.
 
+### Tema rústico
+El botón «Rústico» de la cabecera cambia el aspecto a una biblioteca antigua (verde musgo, negro hierro, marrones de cuero y luz cálida de lámpara). No hay componentes duplicados: el tema solo **redefine las variables de color** en `globals.css` bajo `html[data-theme="rustic"]`. La elección se guarda en `localStorage` y `public/theme.js` la aplica antes de pintar, para que no haya parpadeo.
+
 ### Voces propias
 
 Una voz propia es un modelo de Piper que el usuario guarda en **Mis voces**, normalmente como fichero `.aedosvoz` (un .zip sin comprimir con el modelo, su configuración y el nombre/género; Aedos lo crea y lo lee sin librerías). También se aceptan los dos ficheros sueltos (`.onnx` + `.onnx.json`) de una voz de Piper descargada. Se guarda en OPFS y nunca sale del navegador. Al subirla se comprueba que el `.onnx` es un modelo ONNX, que no pesa demasiado y que la configuración es de castellano de España; de la configuración se guarda solo una copia limpia de los campos que se usan. El id de cada voz es también su nombre de fichero, así que se valida con una expresión estricta para que nunca apunte a otro fichero.

@@ -57,17 +57,17 @@
   background:
     radial-gradient(
       60vmax 50vmax at 0% 0%,
-      color-mix(in oklab, var(--color-brand-2) 28%, transparent),
+      color-mix(in oklab, var(--glow-1, var(--color-brand-2)) 28%, transparent),
       transparent 70%
     ),
     radial-gradient(
       50vmax 45vmax at 100% 35%,
-      color-mix(in oklab, var(--color-brand-3) 18%, transparent),
+      color-mix(in oklab, var(--glow-2, var(--color-brand-3)) 18%, transparent),
       transparent 70%
     ),
     radial-gradient(
       55vmax 45vmax at 30% 100%,
-      color-mix(in oklab, var(--color-brand-1) 12%, transparent),
+      color-mix(in oklab, var(--glow-3, var(--color-brand-1)) 12%, transparent),
       transparent 70%
     );
 }
@@ -86,6 +86,52 @@ body {
   background: var(--color-stone-950);
   color: var(--color-stone-100);
   font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/*
+ * TEMA RÚSTICO (botón «Rústico» de la cabecera): una biblioteca antigua con
+ * verde musgo, negro hierro, marrones de cuero y la luz cálida de una lámpara.
+ * No toca ningún componente: basta con REDEFINIR las variables de color, porque
+ * todas las utilidades de Tailwind leen `var(--color-...)`. `data-theme` lo pone
+ * ThemeToggle (y theme.js al cargar) en <html>.
+ */
+html[data-theme="rustic"] {
+  --color-brand-1: #f0b95a; /* luz de lámpara */
+  --color-brand-2: #5f7d48; /* verde musgo */
+  --color-brand-3: #7d4b2b; /* cuero */
+
+  /* Negro hierro con un punto verdoso, en lugar del marrón-gris clásico. */
+  --color-stone-900: #1e221c;
+  --color-stone-950: #121411;
+
+  /* Texto en tonos pergamino. */
+  --color-stone-100: #f3e9d2;
+  --color-stone-200: #e6dabb;
+  --color-stone-300: #d2c6a6;
+  --color-stone-400: #aaa088;
+  --color-stone-500: #7f7a66;
+
+  /* La luz cálida cae arriba a la izquierda; el verde y el cuero, abajo. */
+  --glow-1: var(--color-brand-1);
+  --glow-2: var(--color-brand-2);
+  --glow-3: var(--color-brand-3);
+
+  & h1,
+  & h2,
+  & h3 {
+    font-family: var(--font-serif), Georgia, serif;
+  }
+
+  /* Textura de papel: ruido fractal en línea (sin descargas), muy tenue. */
+  & body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -5;
+    pointer-events: none;
+    opacity: 0.07;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
 }
 
 /* Accesibilidad: quien pide menos movimiento en su sistema no ve animaciones. */

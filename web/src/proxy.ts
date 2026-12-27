@@ -13,5 +13,5 @@ export function proxy(request: NextRequest) {
 export const config = {
   // Todo menos los ficheros estáticos de Next y las imágenes: no necesitan
   // sesión, y comprobarla en cada uno solo haría la web más lenta.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|js)$).*)"],
 };
